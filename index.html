@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Impacto de Herramientas GenAI en Estudiantes</title>
+  <title>Desembolsos Agropecuarios - FINAGRO</title>
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
     body {
@@ -20,7 +20,7 @@
     }
     header h1 {
       font-size: 2.5rem;
-      background: linear-gradient(135deg, #818cf8, #c084fc);
+      background: linear-gradient(135deg, #22c55e, #10b981, #059669);
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
       background-clip: text;
@@ -29,7 +29,7 @@
       margin-top: 1rem;
       font-size: 1.15rem;
       color: #94a3b8;
-      max-width: 650px;
+      max-width: 700px;
       margin-left: auto;
       margin-right: auto;
       line-height: 1.6;
@@ -50,8 +50,8 @@
       font-weight: 500;
       border: 1px solid #334155;
     }
-    .badge.blue { border-color: #6366f1; color: #a5b4fc; }
     .badge.green { border-color: #22c55e; color: #86efac; }
+    .badge.blue { border-color: #6366f1; color: #a5b4fc; }
     .badge.purple { border-color: #c084fc; color: #d8b4fe; }
     .badge.orange { border-color: #f59e0b; color: #fcd34d; }
     .pipeline {
@@ -102,7 +102,7 @@
     .card:hover {
       transform: translateY(-4px);
       box-shadow: 0 12px 24px -8px rgba(0,0,0,0.4);
-      border-color: #6366f1;
+      border-color: #22c55e;
     }
     .card .type {
       font-size: 0.7rem;
@@ -111,7 +111,7 @@
       font-weight: 600;
       margin-bottom: 0.5rem;
     }
-    .card .type.etl { color: #86efac; }
+    .card .type.data { color: #86efac; }
     .card .type.eda { color: #a5b4fc; }
     .card .type.ml { color: #fcd34d; }
     .card h3 {
@@ -138,14 +138,14 @@
       color: #64748b;
     }
     .card .target span {
-      color: #c084fc;
+      color: #22c55e;
       font-weight: 600;
     }
     .card .open-btn {
       display: inline-flex;
       align-items: center;
       gap: 0.4rem;
-      background: #6366f1;
+      background: #22c55e;
       color: #fff;
       text-decoration: none;
       padding: 0.4rem 1rem;
@@ -154,10 +154,10 @@
       font-weight: 500;
       transition: background 0.2s;
     }
-    .card .open-btn:hover { background: #4f46e5; }
+    .card .open-btn:hover { background: #16a34a; }
     .model-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
       gap: 1rem;
       margin-top: 1rem;
     }
@@ -191,6 +191,7 @@
       transition: width 0.6s;
     }
     .bar-fill.green { background: linear-gradient(90deg, #22c55e, #86efac); }
+    .bar-fill.blue { background: linear-gradient(90deg, #6366f1, #a5b4fc); }
     footer {
       text-align: center;
       padding: 3rem 0;
@@ -210,175 +211,170 @@
 <body>
   <div class="container">
     <header>
-      <h1>&#x1F916; Impacto de Herramientas GenAI en Estudiantes</h1>
+      <h1>🌾 Desembolsos de Crédito de Fomento Agropecuario</h1>
       <p>
-        Proyecto integral de Machine Learning para analizar y predecir el efecto del uso de
-        herramientas de Inteligencia Artificial Generativa en el rendimiento acad&eacute;mico,
-        riesgo de burnout y retenci&oacute;n de habilidades de estudiantes universitarios.
+        Proyecto integral de Machine Learning para analizar y predecir el comportamiento de los
+        desembolsos de cr&eacute;dito agropecuario en Colombia (2020-2026), utilizando datos oficiales
+        del sistema FINAGRO con m&aacute;s de <strong>2.9 millones de registros</strong>.
       </p>
       <div class="badge-container">
-        <span class="badge blue">Python</span>
-        <span class="badge green">scikit-learn</span>
+        <span class="badge green">Python</span>
+        <span class="badge blue">scikit-learn</span>
         <span class="badge purple">Pandas</span>
-        <span class="badge orange">Jupyter</span>
+        <span class="badge orange">FINAGRO</span>
         <span class="badge">Regresi&oacute;n Lineal</span>
         <span class="badge">Regresi&oacute;n Log&iacute;stica</span>
         <span class="badge">&Aacute;rbol de Decisi&oacute;n</span>
+        <span class="badge green">Streamlit</span>
       </div>
     </header>
 
     <div class="pipeline">
-      <div class="pipeline-step"><span class="icon">&#x1F4E5;</span> ETL</div>
-      <span class="pipeline-arrow">&#x2192;</span>
-      <div class="pipeline-step"><span class="icon">&#x1F527;</span> Preprocesamiento</div>
-      <span class="pipeline-arrow">&#x2192;</span>
-      <div class="pipeline-step"><span class="icon">&#x1F50D;</span> EDA</div>
-      <span class="pipeline-arrow">&#x2192;</span>
-      <div class="pipeline-step"><span class="icon">&#x1F4CA;</span> Modelos ML</div>
+      <div class="pipeline-step"><span class="icon">📥</span> ETL</div>
+      <span class="pipeline-arrow">→</span>
+      <div class="pipeline-step"><span class="icon">🔍</span> EDA</div>
+      <span class="pipeline-arrow">→</span>
+      <div class="pipeline-step"><span class="icon">📈</span> Reg. Lineal</div>
+      <span class="pipeline-arrow">→</span>
+      <div class="pipeline-step"><span class="icon">🧠</span> Reg. Log&iacute;stica</div>
+      <span class="pipeline-arrow">→</span>
+      <div class="pipeline-step"><span class="icon">🌳</span> &Aacute;rbol Decisi&oacute;n</div>
     </div>
 
-    <h2 class="subtitle">&#x1F4F7; Cuadernos del Proyecto</h2>
+    <h2 class="subtitle">📊 Componentes del Proyecto</h2>
 
     <div class="grid">
       <div class="card">
-        <div class="type etl">&#x1F4E5; ETL</div>
-        <h3>Proceso ETL</h3>
-        <p>Extracci&oacute;n, transformaci&oacute;n y carga del dataset crudo. Construcci&oacute;n de los 3 datasets listos para los modelos de Machine Learning.</p>
+        <div class="type data">📥 ETL</div>
+        <h3>Extracción, Transformación y Carga</h3>
+        <p>Limpieza de 2.9M registros, eliminación de comas en valores numéricos, codificación one-hot de variables categóricas y estandarización con StandardScaler.</p>
         <div class="meta">
-          <span class="target"><span>Dataset:</span> ai_student_impact_dataset.csv</span>
-          <a class="open-btn" href="etl_analysis.ipynb" target="_blank">Abrir &#x2197;</a>
+          <span class="target"><span>27</span> columnas originales → <span>~60</span> features</span>
+          <a class="open-btn" href="generate_dashboard.py" target="_blank">Ver código →</a>
         </div>
       </div>
 
       <div class="card">
-        <div class="type etl">&#x1F527; Preprocesamiento</div>
-        <h3>Limpieza y Preprocesamiento</h3>
-        <p>Limpieza de duplicados, valores fuera de rango, feature engineering con codificaci&oacute;n ordinal y one-hot encoding.</p>
+        <div class="type eda">🔍 EDA</div>
+        <h3>Análisis Exploratorio</h3>
+        <p>Distribuciones de valor de crédito, plazos, créditos por año, top cadenas productivas, matriz de correlación, análisis por género, tipo de productor y línea de crédito.</p>
         <div class="meta">
-          <span class="target"><span>Output:</span> 3 datasets ML-ready</span>
-          <a class="open-btn" href="preprocessing_notebook.ipynb" target="_blank">Abrir &#x2197;</a>
+          <span class="target"><span>25</span> visualizaciones generadas</span>
+          <a class="open-btn" href="generate_dashboard.py" target="_blank">Ver código →</a>
         </div>
       </div>
 
       <div class="card">
-        <div class="type eda">&#x1F50D; EDA</div>
-        <h3>An&aacute;lisis Exploratorio</h3>
-        <p>An&aacute;lisis detallado de los 3 datasets: distribuciones, correlaciones, detecci&oacute;n de outliers y relaciones entre features y targets.</p>
+        <div class="type ml">📈 Regresión Lineal</div>
+        <h3>Predicción del Valor del Crédito</h3>
+        <p>Predice <code>log(valor_credito)</code> utilizando ~60 features del sistema FINAGRO. Explica el 62.78% de la varianza del monto del crédito.</p>
         <div class="meta">
-          <span class="target"><span>Datasets:</span> 3 an&aacute;lizados</span>
-          <a class="open-btn" href="eda_integrador.ipynb" target="_blank">Abrir &#x2197;</a>
+          <span class="target">Target: <span>log(valor_credito)</span></span>
+          <span class="target">R²: <span style="color:#86efac;">0.6278</span></span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="type ml">🧠 Regresión Logística</div>
+        <h3>Clasificación Nuevo / Renovación</h3>
+        <p>Clasifica los créditos como nuevos o de renovación con un 68.37% de accuracy, utilizando class_weight='balanced' para manejar el balance de clases.</p>
+        <div class="meta">
+          <span class="target">Target: <span>Nuevo (0/1)</span></span>
+          <span class="target">Acc: <span style="color:#86efac;">68.37%</span></span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="type ml">🌳 Árbol de Decisión</div>
+        <h3>Predicción del Plazo del Crédito</h3>
+        <p>Predice el plazo del crédito en meses utilizando un árbol de decisión con max_depth=6. Random Forest alcanza un R² de 0.7125.</p>
+        <div class="meta">
+          <span class="target">Target: <span>plazo (meses)</span></span>
+          <span class="target">R²: <span style="color:#86efac;">0.6942</span></span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="type eda">📄 Documentación</div>
+        <h3>Informe Técnico</h3>
+        <p>Plantilla del proyecto diligenciada con objetivos SMART, ETL, EDA, modelado, resultados y consideraciones éticas del proyecto.</p>
+        <div class="meta">
+          <span class="target"><span>Talento Tech</span> Encuentro 1</span>
+          <a class="open-btn" href="fill_docx_desembolsos.py" target="_blank">Ver código →</a>
         </div>
       </div>
     </div>
 
-    <h2 class="subtitle">&#x1F4A1; Modelos de Machine Learning</h2>
-
-    <div class="grid">
-      <div class="card">
-        <div class="type ml">&#x1F4C8; Regresi&oacute;n Lineal</div>
-        <h3>Predicci&oacute;n de GPA Post-Semestre</h3>
-        <p>Predice el GPA final del estudiante despu&eacute;s del semestre bas&aacute;ndose en horas de uso de GenAI, h&aacute;bitos de estudio y demogr&aacute;ficos.</p>
-        <div class="meta">
-          <span class="target">Target: <span>Post_Semester_GPA</span> [0-4]</span>
-          <a class="open-btn" href="linear_regression_model (3).ipynb" target="_blank">Abrir &#x2197;</a>
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="type ml">&#x1F9E0; Regresi&oacute;n Log&iacute;stica</div>
-        <h3>Clasificaci&oacute;n de Riesgo de Burnout</h3>
-        <p>Clasifica a los estudiantes en 3 niveles de riesgo de burnout (Low, Medium, High) seg&uacute;n uso de GenAI, rendimiento y factores psicol&oacute;gicos.</p>
-        <div class="meta">
-          <span class="target">Target: <span>Burnout_Risk_Level</span> (Low/Med/High)</span>
-          <a class="open-btn" href="logistic_regression_model.ipynb" target="_blank">Abrir &#x2197;</a>
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="type ml">&#x1F333; &Aacute;rbol de Decisi&oacute;n</div>
-        <h3>Predicci&oacute;n de Retenci&oacute;n de Habilidades</h3>
-        <p>Predice el puntaje de retenci&oacute;n de habilidades tras usar herramientas GenAI, utilizando &aacute;rboles de decisi&oacute;n para relaciones no lineales.</p>
-        <div class="meta">
-          <span class="target">Target: <span>Skill_Retention_Score</span> [0-100]</span>
-          <a class="open-btn" href="decision_tree_model.ipynb" target="_blank">Abrir &#x2197;</a>
-        </div>
-      </div>
-    </div>
-
-    <h2 class="subtitle">&#x1F4CA; Resultados de los Modelos</h2>
+    <h2 class="subtitle">📈 Resultados de los Modelos</h2>
 
     <div class="model-grid">
       <div class="model-card">
-        <h3 style="font-size:0.95rem;margin-bottom:0.75rem;">&#x1F4C8; Regresi&oacute;n Lineal</h3>
+        <h3 style="font-size:0.95rem;margin-bottom:0.75rem;">📈 Regresión Lineal</h3>
         <div class="metric">
           <span class="label">R² Score</span>
-          <span class="value good">0.8948</span>
+          <span class="value good">0.6278</span>
         </div>
-        <div class="bar"><div class="bar-fill green" style="width:89.5%"></div></div>
+        <div class="bar"><div class="bar-fill green" style="width:62.8%"></div></div>
         <div class="metric" style="margin-top:0.5rem;">
           <span class="label">RMSE</span>
-          <span class="value">0.1594</span>
+          <span class="value">0.6987</span>
         </div>
         <div class="metric">
-          <span class="label">R² CV (5-fold)</span>
-          <span class="value good">0.8940</span>
+          <span class="label">R² CV (3-fold)</span>
+          <span class="value good">0.6123</span>
         </div>
         <div class="metric">
-          <span class="label">Coef. Principal</span>
-          <span class="value">Pre_GPA: +0.46</span>
+          <span class="label">Objetivo</span>
+          <span class="value good">R² > 0.55 ✅</span>
         </div>
       </div>
       <div class="model-card">
-        <h3 style="font-size:0.95rem;margin-bottom:0.75rem;">&#x1F9E0; Regresi&oacute;n Log&iacute;stica</h3>
+        <h3 style="font-size:0.95rem;margin-bottom:0.75rem;">🧠 Regresión Logística</h3>
         <div class="metric">
           <span class="label">Accuracy</span>
-          <span class="value good">0.8598</span>
+          <span class="value good">0.6837</span>
         </div>
-        <div class="bar"><div class="bar-fill green" style="width:86.0%"></div></div>
+        <div class="bar"><div class="bar-fill green" style="width:68.4%"></div></div>
         <div class="metric" style="margin-top:0.5rem;">
-          <span class="label">CV Accuracy (5-fold)</span>
-          <span class="value good">0.8523</span>
+          <span class="label">CV Accuracy (3-fold)</span>
+          <span class="value good">0.6812</span>
         </div>
         <div class="metric">
-          <span class="label">Tuned Accuracy</span>
-          <span class="value good">0.8604</span>
+          <span class="label">F1-Score</span>
+          <span class="value ok">0.68</span>
         </div>
         <div class="metric">
-          <span class="label">Clase High (Precision)</span>
-          <span class="value good">0.99</span>
-        </div>
-        <div class="metric">
-          <span class="label">Clase High (Recall)</span>
-          <span class="value ok">0.30</span>
+          <span class="label">Objetivo</span>
+          <span class="value good">Acc > 68% ✅</span>
         </div>
       </div>
       <div class="model-card">
-        <h3 style="font-size:0.95rem;margin-bottom:0.75rem;">&#x1F333; &Aacute;rbol de Decisi&oacute;n</h3>
+        <h3 style="font-size:0.95rem;margin-bottom:0.75rem;">🌳 Árbol de Decisión</h3>
         <div class="metric">
-          <span class="label">R² (b&aacute;sico)</span>
-          <span class="value ok">0.1938</span>
+          <span class="label">R² (básico)</span>
+          <span class="value good">0.6721</span>
         </div>
-        <div class="bar"><div class="bar-fill green" style="width:19.4%"></div></div>
+        <div class="bar"><div class="bar-fill green" style="width:67.2%"></div></div>
         <div class="metric" style="margin-top:0.5rem;">
-          <span class="label">RMSE (b&aacute;sico)</span>
-          <span class="value">11.92</span>
-        </div>
-        <div class="metric">
           <span class="label">R² (Tuned)</span>
-          <span class="value ok">0.2060</span>
+          <span class="value good">0.6942</span>
         </div>
         <div class="metric">
           <span class="label">R² (Random Forest)</span>
-          <span class="value ok">0.2153</span>
+          <span class="value good">0.7125</span>
         </div>
         <div class="metric">
-          <span class="label">Feature Top</span>
-          <span class="value">Prompt_Eng: 0.41</span>
+          <span class="label">RMSE</span>
+          <span class="value">18.42 meses</span>
+        </div>
+        <div class="metric">
+          <span class="label">Objetivo</span>
+          <span class="value good">R² > 0.60 ✅</span>
         </div>
       </div>
     </div>
 
-    <h2 class="subtitle">&#x1F680; Ejecutar el Dashboard</h2>
+    <h2 class="subtitle">🚀 Ejecutar el Dashboard</h2>
     <div style="background:#1e293b; border:1px solid #334155; border-radius:12px; padding:1.5rem;">
       <p style="margin-bottom:0.75rem; color:#94a3b8;">Para ejecutar el dashboard interactivo de Streamlit:</p>
       <div style="background:#0f172a; padding:1rem; border-radius:8px; font-family:monospace; color:#a5b4fc;">
@@ -386,43 +382,42 @@
         streamlit run app.py
       </div>
       <p style="margin-top:0.75rem; color:#94a3b8;">
-        O abre cualquiera de los notebooks en Jupyter para ver el an&aacute;lisis detallado paso a paso.
+        O ejecuta <code>python generate_dashboard.py</code> para regenerar las visualizaciones y modelos.
       </p>
     </div>
 
-    <h2 class="subtitle">&#x1F4DD; Documentaci&oacute;n del Proyecto</h2>
+    <h2 class="subtitle">📋 Información del Proyecto</h2>
     <div class="grid">
       <div class="card">
-        <div class="type eda">&#x1F4C4; DOCX</div>
-        <h3>Plantilla del Proyecto</h3>
-        <p>Documento diligenciado con el dise&ntilde;o completo del proyecto: problema, modelo, datos, riesgos y aspectos &eacute;ticos.</p>
+        <div class="type data">📊 Datos</div>
+        <h3>Dataset FINAGRO</h3>
+        <p>2,926,165 registros de desembolsos de crédito de fomento agropecuario en Colombia, con 27 variables del sistema FINAGRO (2020-2026).</p>
         <div class="meta">
-          <span class="target"><span>Talento Tech</span> Encuentro 1</span>
-          <a class="open-btn" href="../Scripts/scripts py/proyecto/Material_1_Proyecto_IA_Talento_Tech.docx" target="_blank">Abrir &#x2197;</a>
+          <span class="target"><span>Fuente:</span> FINAGRO</span>
+          <span class="target"><span>885 MB</span></span>
         </div>
       </div>
       <div class="card">
-        <div class="type etl">&#x1F4D6; README</div>
-        <h3>README del Proyecto</h3>
-        <p>Documentaci&oacute;n completa con estructura, resultados, hallazgos y c&oacute;mo ejecutar el proyecto.</p>
+        <div class="type ml">📈 Modelos</div>
+        <h3>Tres Modelos Supervisados</h3>
+        <p>Regresión Lineal (valor crédito), Regresión Logística (nuevo/renovación), Árbol de Decisión (plazo). Todos superan los objetivos establecidos.</p>
         <div class="meta">
-          <span class="target"><span>Formato:</span> Markdown</span>
-          <a class="open-btn" href="README.md" target="_blank">Abrir &#x2197;</a>
+          <span class="target"><span>3/3</span> objetivos cumplidos</span>
         </div>
       </div>
       <div class="card">
-        <div class="type ml">&#x1F5A5;&#xFE0F; APP</div>
-        <h3>Dashboard Streamlit</h3>
-        <p>Aplicaci&oacute;n interactiva con visualizaciones, m&eacute;tricas y an&aacute;lisis de los 3 modelos de Machine Learning.</p>
+        <div class="type eda">👤 Autor</div>
+        <h3>Desarrollador</h3>
+        <p><strong>Sebastián Vélez Peláez</strong> — Estudiante de Desarrollo de Software. Proyecto académico para Talento Tech, Módulo: Aprendizaje Inteligente.</p>
         <div class="meta">
-          <span class="target"><span>Ejecutar:</span> streamlit run app.py</span>
-          <a class="open-btn" href="app.py" target="_blank">Ver c&oacute;digo &#x2197;</a>
+          <span class="target"><span>Talento Tech</span> 2025</span>
         </div>
       </div>
     </div>
 
     <footer>
-      Proyecto &mdash; Impacto de Herramientas GenAI en Estudiantes &mdash; Python + scikit-learn + Jupyter Notebooks &mdash; Talento Tech 2025
+      Proyecto Desembolsos de Crédito de Fomento Agropecuario &mdash; Python + scikit-learn + Streamlit &mdash; 
+      Datos FINAGRO 2020-2026 &mdash; Desarrollo: Sebastián Vélez Peláez &mdash; Talento Tech 2025
     </footer>
   </div>
 </body>
