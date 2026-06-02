@@ -1,835 +1,713 @@
-import streamlit as st
-import pandas as pd
+from __future__ import annotations
+
+from pathlib import Path
+
 import numpy as np
-import matplotlib.pyplot as plt
-import seaborn as sns
-import plotly.express as px
+import pandas as pd
 import plotly.graph_objects as go
-from plotly.subplots import make_subplots
-import os, base64, io, time, json, hashlib
-from PIL import Image
-import joblib
-from datetime import datetime
-from streamlit_option_menu import option_menu
-import warnings
-warnings.filterwarnings('ignore')
+import streamlit as st
+
+
+ROOT = Path(__file__).resolve().parent
+ASSETS_DIR = ROOT / "assets"
+IMAGES_DIR = ASSETS_DIR / "images"
 
 st.set_page_config(
-    page_title="FINAGRO - Desembolsos Agropecuarios",
-    page_icon="🌾",
+    page_title="FINAGRO | Desembolsos Agropecuarios",
+    page_icon="FINAGRO",
     layout="wide",
-    initial_sidebar_state="expanded"
+    initial_sidebar_state="expanded",
 )
 
-# ─── THEME CONFIG ───────────────────────────────────
-PRIMARY = "#22c55e"
-SECONDARY = "#10b981"
-ACCENT = "#059669"
-DARK_BG = "#0a0e1a"
-CARD_BG = "#111827"
-BORDER = "#1f2937"
-TEXT = "#e5e7eb"
-TEXT_MUTED = "#6b7280"
-GRADIENT = "linear-gradient(135deg, #22c55e, #10b981, #059669)"
 
-sns.set_style("dark")
-plt.rcParams.update({
-    'figure.dpi': 120,
-    'figure.facecolor': DARK_BG,
-    'axes.facecolor': CARD_BG,
-    'axes.edgecolor': BORDER,
-    'axes.labelcolor': TEXT_MUTED,
-    'text.color': TEXT,
-    'xtick.color': TEXT_MUTED,
-    'ytick.color': TEXT_MUTED,
-    'legend.facecolor': CARD_BG,
-    'legend.edgecolor': BORDER,
-    'grid.color': BORDER,
-    'grid.alpha': 0.3
-})
-
-# ─── PATHS ───────────────────────────────────────────
-@st.cache_resource
-def resolve_paths():
-    desktop = r'C:\Users\USUARIO\Desktop'
-    if not os.path.isdir(desktop):
-        return None, None, None, None, None
-    items = [f for f in os.listdir(desktop)
-             if 'Desembolso' in f and not f.endswith('.rar')
-             and os.path.isdir(os.path.join(desktop, f))]
-    if not items:
-        return None, None, None, None, None
-    BASE = os.path.join(desktop, items[0])
-    IMAGES = os.path.join(BASE, 'assets', 'images')
-    MODELS = os.path.join(BASE, 'models')
-    csv_files = [f for f in os.listdir(BASE) if f.endswith('.csv')]
-    DATA = os.path.join(BASE, csv_files[0]) if csv_files else None
-    DOCS = os.path.join(BASE, 'docs')
-    return BASE, IMAGES, MODELS, DATA, DOCS
-
-BASE, IMAGES_DIR, MODELS_DIR, DATA_PATH, DOCS_DIR = resolve_paths()
-
-# ─── DATA LOADING ────────────────────────────────────
-@st.cache_data(show_spinner="Cargando datos FINAGRO...")
-def load_sample_data(n=50000):
-    if not DATA_PATH or not os.path.exists(DATA_PATH):
-        return None
-    try:
-        df = pd.read_csv(DATA_PATH, encoding='latin1', low_memory=False, nrows=n)
-        for col in ['valor_credito', 'valor_inversion', 'valor_subsidio']:
-            if col in df.columns:
-                df[col] = df[col].astype(str).str.replace(',', '', regex=False)
-                df[col] = pd.to_numeric(df[col], errors='coerce')
-        if 'fecha_credito' in df.columns:
-            df['fecha_credito'] = pd.to_datetime(df['fecha_credito'], errors='coerce')
-            df['anio'] = df['fecha_credito'].dt.year
-        return df
-    except:
-        return None
-
-@st.cache_resource(show_spinner="Cargando modelos ML...")
-def load_models():
-    if not MODELS_DIR or not os.path.isdir(MODELS_DIR):
-        return {}
-    models = {}
-    for name in ['linear_regression_model.pkl', 'logistic_regression_model.pkl',
-                 'decision_tree_model.pkl', 'random_forest_model.pkl',
-                 'scaler_lr.pkl', 'scaler_log.pkl']:
-        path = os.path.join(MODELS_DIR, name)
-        if os.path.exists(path):
-            models[name.replace('.pkl', '')] = joblib.load(path)
-    return models
-
-models = load_models()
-df_sample = load_sample_data(80000)
-
-# ─── IMAGE HELPERS ───────────────────────────────────
-IMG_MAP = {
-    'dist_valor': 'distribucion_valor_credito.png',
-    'dist_plazo': 'distribucion_plazo.png',
-    'cred_ano': 'creditos_por_ano.png',
-    'cred_prom_ano': 'credito_promedio_por_ano.png',
-    'top_cad': 'top_cadenas.png',
-    'tipo_cart': 'tipo_cartera.png',
-    'tipo_prod': 'tipo_productor.png',
-    'tipo_inter': 'tipo_intermediario.png',
-    'linea_cr': 'linea_credito.png',
-    'mat_corr': 'matriz_correlacion.png',
-    'cred_prod': 'credito_por_productor.png',
-    'plazo_linea': 'plazo_por_linea.png',
-    'genero': 'genero.png',
-    'eslabon': 'eslabon_cadena.png',
-    'tasa_idx': 'tasa_indexacion.png',
-    'subsidio': 'subsidio.png',
-    'nuevo_reno': 'nuevo_vs_renovacion.png',
-    'garantia': 'garantia_fag.png',
-    'lec': 'indicador_lec.png',
-    'lr_pred': 'regresion_lineal_pred.png',
-    'lr_res': 'residuos_lineal.png',
-    'log_cm': 'confusion_logistica.png',
-    'dt_tree': 'arbol_decision.png',
-    'dt_pred': 'arbol_pred.png',
-    'feat_imp': 'feature_importance.png',
+COLORS = {
+    "bg": "#08111f",
+    "panel": "#0f1b2d",
+    "panel_2": "#13243a",
+    "text": "#edf4ff",
+    "muted": "#9fb0c7",
+    "green": "#2bd47d",
+    "blue": "#4da3ff",
+    "gold": "#f2b84b",
+    "coral": "#ff6f61",
+    "line": "#24374f",
 }
 
-def img_path(key):
-    f = IMG_MAP.get(key)
-    if f and IMAGES_DIR:
-        p = os.path.join(IMAGES_DIR, f)
-        return p if os.path.exists(p) else None
-    return None
 
-def show_img(key, caption=None, width=None):
-    p = img_path(key)
-    if p:
-        kwargs = {'caption': caption, 'use_container_width': True} if not width else {'caption': caption, 'width': width}
-        st.image(p, **kwargs)
-        return True
-    return False
+IMAGE_MAP = {
+    "Distribucion del valor del credito": "distribucion_valor_credito.png",
+    "Distribucion del plazo": "distribucion_plazo.png",
+    "Creditos por ano": "creditos_por_ano.png",
+    "Credito promedio por ano": "credito_promedio_por_ano.png",
+    "Top cadenas productivas": "top_cadenas.png",
+    "Tipo de productor": "tipo_productor.png",
+    "Genero": "genero.png",
+    "Linea de credito": "linea_credito.png",
+    "Tipo de cartera": "tipo_cartera.png",
+    "Tipo de intermediario": "tipo_intermediario.png",
+    "Matriz de correlacion": "matriz_correlacion.png",
+    "Nuevo vs renovacion": "nuevo_vs_renovacion.png",
+    "Regresion lineal: prediccion": "regresion_lineal_pred.png",
+    "Regresion lineal: residuos": "residuos_lineal.png",
+    "Regresion logistica: matriz": "confusion_logistica.png",
+    "Arbol de decision": "arbol_decision.png",
+    "Arbol: predicciones": "arbol_pred.png",
+    "Importancia de variables": "feature_importance.png",
+}
 
-# ─── CSS ─────────────────────────────────────────────
-st.markdown(f"""
-<style>
-    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
-    html, body, [class*="css"]  {{ font-family: 'Inter', -apple-system, sans-serif; }}
-    .stApp {{ background: linear-gradient(180deg, #0a0e1a 0%, #0f172a 50%, #0a0e1a 100%); }}
-    .main > div {{ padding: 0 1.5rem; }}
 
-    section[data-testid="stSidebar"] {{
-        background: linear-gradient(180deg, #0f172a 0%, #0a0e1a 100%);
-        border-right: 1px solid {BORDER};
-    }}
-    section[data-testid="stSidebar"] .stRadio [role="radiogroup"] {{ gap: 2px; }}
-    section[data-testid="stSidebar"] .stRadio label {{
-        background: transparent; border-radius: 8px; padding: 0.55rem 0.75rem;
-        transition: all 0.2s; font-size: 0.88rem; border-left: 3px solid transparent;
-    }}
-    section[data-testid="stSidebar"] .stRadio label:hover {{ background: rgba(34,197,94,0.08); }}
-    section[data-testid="stSidebar"] .stRadio label[data-checked="true"] {{
-        background: rgba(34,197,94,0.12); border-left: 3px solid {PRIMARY};
-    }}
+MODEL_RESULTS = pd.DataFrame(
+    [
+        {
+            "Modelo": "Regresion lineal",
+            "Objetivo": "log(valor_credito)",
+            "Metrica": "R2 > 0.55",
+            "Error": "RMSE ~ 0.75",
+            "Uso": "Estimar el valor probable del credito.",
+        },
+        {
+            "Modelo": "Regresion logistica",
+            "Objetivo": "nuevo (0/1)",
+            "Metrica": "Accuracy > 68%",
+            "Error": "CV ~ 68%",
+            "Uso": "Clasificar credito nuevo o renovacion.",
+        },
+        {
+            "Modelo": "Arbol de decision",
+            "Objetivo": "plazo (meses)",
+            "Metrica": "R2 > 0.60",
+            "Error": "max_depth = 6",
+            "Uso": "Estimar plazo de financiacion.",
+        },
+    ]
+)
 
-    .kpi-card {{
-        background: linear-gradient(145deg, #1a2332, #111827);
-        border: 1px solid #2d3a4e; border-radius: 14px; padding: 1.25rem 1.5rem;
-        text-align: center; height: 100%;
-        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-        position: relative; overflow: hidden;
-    }}
-    .kpi-card::before {{
-        content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px;
-        background: {GRADIENT}; opacity: 0;
-        transition: opacity 0.3s;
-    }}
-    .kpi-card:hover {{ transform: translateY(-4px); box-shadow: 0 12px 40px rgba(34,197,94,0.1); }}
-    .kpi-card:hover::before {{ opacity: 1; }}
-    .kpi-label {{ font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.1em; color: {TEXT_MUTED}; margin-bottom: 0.3rem; }}
-    .kpi-value {{ font-size: 2rem; font-weight: 800; color: {TEXT}; line-height: 1.1; }}
-    .kpi-sub {{ font-size: 0.75rem; color: {TEXT_MUTED}; margin-top: 0.2rem; }}
-    .kpi-delta {{ font-size: 0.78rem; color: {PRIMARY}; margin-top: 0.15rem; }}
 
-    .info-card {{
-        background: linear-gradient(145deg, #1a2332, #111827);
-        border: 1px solid #2d3a4e; border-radius: 12px; padding: 1.25rem; margin: 0.5rem 0;
-        transition: border-color 0.2s;
-    }}
-    .info-card:hover {{ border-color: rgba(34,197,94,0.3); }}
-    .info-card h4 {{ color: {TEXT}; font-size: 0.95rem; margin-bottom: 0.5rem; }}
-    .info-card p, .info-card li {{ color: #9ca3af; font-size: 0.88rem; line-height: 1.6; }}
-    .info-card strong {{ color: #c7d2fe; }}
-    .info-card code {{ background: #0f172a; color: #a5b4fc; padding: 0.15rem 0.4rem; border-radius: 4px; font-size: 0.82rem; }}
+def css() -> None:
+    st.markdown(
+        f"""
+        <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
 
-    .section-title {{
-        font-size: 1.8rem; font-weight: 700; color: {TEXT}; margin: 1.5rem 0 0.25rem;
-        letter-spacing: -0.02em;
-    }}
-    .section-sub {{
-        font-size: 1rem; color: {TEXT_MUTED}; margin-bottom: 1.5rem; font-weight: 300;
-    }}
-    .divider {{ border: none; height: 1px; background: linear-gradient(90deg, transparent, #334155, transparent); margin: 1.5rem 0; }}
+        html, body, [class*="css"] {{
+            font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        }}
 
-    .rec-card {{
-        background: linear-gradient(135deg, #1a2332, #111827);
-        border: 1px solid #2d3a4e; border-radius: 10px; padding: 1rem 1.25rem; margin: 0.5rem 0;
-        display: flex; align-items: flex-start; gap: 0.75rem;
-        transition: all 0.2s;
-    }}
-    .rec-card:hover {{ border-color: {PRIMARY}; transform: translateX(4px); }}
-    .rec-num {{
-        background: rgba(34,197,94,0.15); color: {PRIMARY}; width: 28px; height: 28px;
-        border-radius: 50%; display: flex; align-items: center; justify-content: center;
-        font-weight: 700; font-size: 0.85rem; flex-shrink: 0;
-    }}
-    .rec-text {{ color: #d1d5db; font-size: 0.9rem; padding-top: 0.15rem; }}
+        .stApp {{
+            background:
+                radial-gradient(circle at 16% 12%, rgba(77, 163, 255, 0.12), transparent 28rem),
+                radial-gradient(circle at 82% 8%, rgba(43, 212, 125, 0.10), transparent 26rem),
+                linear-gradient(180deg, {COLORS["bg"]} 0%, #0a1626 56%, #09111f 100%);
+            color: {COLORS["text"]};
+        }}
 
-    .stProgress > div > div > div > div {{ background: {GRADIENT} !important; }}
-    .stTabs [data-baseweb="tab"] {{ font-size: 0.85rem; }}
-    .st-bb {{ border-color: #2d3a4e !important; }}
-    footer {{ display: none; }}
-</style>
-""", unsafe_allow_html=True)
+        .block-container {{
+            max-width: 1320px;
+            padding-top: 1.6rem;
+            padding-bottom: 3rem;
+        }}
 
-# ─── SIDEBAR ─────────────────────────────────────────
-with st.sidebar:
-    st.markdown(f"""
-    <div style="text-align:center;padding:2rem 0 0.5rem;">
-        <div style="font-size:3rem;margin-bottom:0.3rem;">🌾</div>
-        <h2 style="color:white;margin:0;font-size:1.4rem;font-weight:700;">FINAGRO</h2>
-        <p style="color:{TEXT_MUTED};font-size:0.78rem;margin:0;">Desembolsos Agropecuarios</p>
-        <div style="height:3px;width:40px;margin:0.5rem auto;background:{GRADIENT};border-radius:2px;"></div>
-    </div>
-    """, unsafe_allow_html=True)
+        section[data-testid="stSidebar"] {{
+            background: linear-gradient(180deg, #0a1526 0%, #08111f 100%);
+            border-right: 1px solid {COLORS["line"]};
+        }}
 
-    st.markdown("---")
-    page = option_menu(
-        menu_title=None,
-        options=["Inicio", "Datos", "Análisis", "Modelos", "Conclusiones"],
-        icons=["house", "database", "graph-up", "cpu", "clipboard-check"],
-        styles={
-            "container": {"padding": "0", "background": "transparent"},
-            "nav-link": {
-                "font-size": "0.88rem", "text-align": "left", "font-weight": "500",
-                "padding": "0.6rem 0.8rem", "border-radius": "8px",
-                "transition": "all 0.2s", "margin": "2px 0",
-            },
-            "nav-link-selected": {
-                "background": "rgba(34,197,94,0.15)",
-                "border-left": f"3px solid {PRIMARY}",
-                "font-weight": "600",
-            }
-        }
+        section[data-testid="stSidebar"] .stRadio label {{
+            color: #d8e5f5;
+            font-weight: 700;
+            padding: 0.2rem 0;
+        }}
+
+        section[data-testid="stSidebar"] [role="radiogroup"] {{
+            gap: 0.2rem;
+        }}
+
+        section[data-testid="stSidebar"] [role="radiogroup"] label {{
+            background: rgba(255, 255, 255, 0.045);
+            border: 1px solid {COLORS["line"]};
+            border-radius: 8px;
+            padding: 0.62rem 0.72rem;
+            min-height: 2.6rem;
+        }}
+
+        section[data-testid="stSidebar"] [role="radiogroup"] label:hover {{
+            border-color: rgba(43, 212, 125, 0.44);
+            background: rgba(43, 212, 125, 0.10);
+        }}
+
+        h1, h2, h3, h4, h5, h6 {{
+            color: {COLORS["text"]};
+            letter-spacing: 0;
+        }}
+
+        p, li, label, .stMarkdown {{
+            color: {COLORS["muted"]};
+        }}
+
+        div[data-testid="stMetric"] {{
+            background: linear-gradient(145deg, rgba(19, 36, 58, 0.94), rgba(15, 27, 45, 0.94));
+            border: 1px solid {COLORS["line"]};
+            border-radius: 8px;
+            padding: 1rem 1rem 0.8rem;
+            box-shadow: 0 16px 42px rgba(0, 0, 0, 0.22);
+        }}
+
+        div[data-testid="stMetric"] label {{
+            color: {COLORS["muted"]};
+            font-weight: 600;
+        }}
+
+        div[data-testid="stMetricValue"] {{
+            color: {COLORS["text"]};
+            font-weight: 800;
+        }}
+
+        .hero {{
+            border: 1px solid {COLORS["line"]};
+            background:
+                linear-gradient(135deg, rgba(19, 36, 58, 0.92), rgba(9, 17, 31, 0.95)),
+                linear-gradient(90deg, rgba(43, 212, 125, 0.12), rgba(77, 163, 255, 0.10));
+            border-radius: 8px;
+            padding: clamp(1.4rem, 3vw, 2.4rem);
+            margin-bottom: 1.3rem;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.28);
+        }}
+
+        .eyebrow {{
+            color: {COLORS["green"]};
+            font-size: 0.78rem;
+            font-weight: 800;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            margin-bottom: 0.45rem;
+        }}
+
+        .hero-title {{
+            color: {COLORS["text"]};
+            font-size: clamp(2rem, 4vw, 4.1rem);
+            line-height: 1.02;
+            font-weight: 800;
+            max-width: 980px;
+            margin: 0;
+        }}
+
+        .hero-copy {{
+            color: #bdcce0;
+            max-width: 880px;
+            font-size: 1.02rem;
+            line-height: 1.75;
+            margin-top: 1rem;
+        }}
+
+        .pill-row {{
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            margin-top: 1.1rem;
+        }}
+
+        .pill {{
+            border: 1px solid rgba(159, 176, 199, 0.26);
+            background: rgba(255, 255, 255, 0.045);
+            color: #dbe8f8;
+            border-radius: 999px;
+            padding: 0.35rem 0.72rem;
+            font-size: 0.82rem;
+            font-weight: 600;
+        }}
+
+        .section-heading {{
+            margin-top: 1.4rem;
+            margin-bottom: 0.2rem;
+            color: {COLORS["text"]};
+            font-size: 1.35rem;
+            font-weight: 800;
+        }}
+
+        .section-copy {{
+            color: {COLORS["muted"]};
+            margin-bottom: 1rem;
+            line-height: 1.6;
+        }}
+
+        .card {{
+            background: linear-gradient(145deg, rgba(19, 36, 58, 0.96), rgba(15, 27, 45, 0.96));
+            border: 1px solid {COLORS["line"]};
+            border-radius: 8px;
+            padding: 1.05rem;
+            min-height: 142px;
+        }}
+
+        .card h3 {{
+            color: {COLORS["text"]};
+            font-size: 1rem;
+            margin: 0 0 0.5rem;
+        }}
+
+        .card p {{
+            color: {COLORS["muted"]};
+            font-size: 0.92rem;
+            line-height: 1.55;
+            margin: 0;
+        }}
+
+        .accent-green {{ color: {COLORS["green"]}; }}
+        .accent-blue {{ color: {COLORS["blue"]}; }}
+        .accent-gold {{ color: {COLORS["gold"]}; }}
+        .accent-coral {{ color: {COLORS["coral"]}; }}
+
+        .stButton > button, .stDownloadButton > button {{
+            border-radius: 8px;
+            border: 1px solid rgba(43, 212, 125, 0.42);
+            background: linear-gradient(135deg, {COLORS["green"]}, #1fbf92);
+            color: #06111e;
+            font-weight: 800;
+            min-height: 2.6rem;
+            transition: transform 140ms ease, box-shadow 140ms ease, border-color 140ms ease;
+        }}
+
+        .stButton > button:hover, .stDownloadButton > button:hover {{
+            transform: translateY(-1px);
+            border-color: rgba(77, 163, 255, 0.72);
+            box-shadow: 0 12px 26px rgba(43, 212, 125, 0.18);
+        }}
+
+        div[data-baseweb="tab-list"] {{
+            gap: 0.4rem;
+        }}
+
+        button[data-baseweb="tab"] {{
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.045);
+            border: 1px solid {COLORS["line"]};
+            padding: 0.45rem 0.9rem;
+        }}
+
+        button[data-baseweb="tab"][aria-selected="true"] {{
+            background: rgba(43, 212, 125, 0.14);
+            border-color: rgba(43, 212, 125, 0.45);
+        }}
+
+        [data-testid="stImage"] img {{
+            border-radius: 8px;
+            border: 1px solid {COLORS["line"]};
+            background: #ffffff;
+        }}
+
+        footer, #MainMenu, header {{
+            visibility: hidden;
+        }}
+        </style>
+        """,
+        unsafe_allow_html=True,
     )
 
-    st.markdown("---")
 
-    if df_sample is not None:
-        total = len(df_sample)
-        st.markdown(f"""
-        <div style="font-size:0.75rem;color:{TEXT_MUTED};padding:0.5rem;">
-            <div style="display:flex;justify-content:space-between;">
-                <span>Muestra activa:</span>
-                <span style="color:{PRIMARY};font-weight:600;">{total:,}</span>
-            </div>
-            <div style="display:flex;justify-content:space-between;margin-top:0.2rem;">
-                <span>Columnas:</span>
-                <span style="color:{PRIMARY};font-weight:600;">{df_sample.shape[1]}</span>
+def asset_exists(name: str) -> bool:
+    return (IMAGES_DIR / name).exists()
+
+
+def image_path(title: str) -> Path | None:
+    name = IMAGE_MAP.get(title)
+    path = IMAGES_DIR / name if name else None
+    return path if path and path.exists() else None
+
+
+def section(title: str, copy: str = "") -> None:
+    st.markdown(f'<div class="section-heading">{title}</div>', unsafe_allow_html=True)
+    if copy:
+        st.markdown(f'<div class="section-copy">{copy}</div>', unsafe_allow_html=True)
+
+
+def card(title: str, body: str, accent: str = "green") -> None:
+    st.markdown(
+        f"""
+        <div class="card">
+            <h3><span class="accent-{accent}">●</span> {title}</h3>
+            <p>{body}</p>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+
+def hero() -> None:
+    st.markdown(
+        """
+        <div class="hero">
+            <div class="eyebrow">Proyecto de machine learning | FINAGRO 2020-2026</div>
+            <h1 class="hero-title">Desembolsos de Credito de Fomento Agropecuario</h1>
+            <p class="hero-copy">
+                Dashboard ejecutivo para analizar, explicar y simular el comportamiento del credito
+                agropecuario en Colombia con un flujo completo de ETL, EDA y modelos supervisados.
+            </p>
+            <div class="pill-row">
+                <span class="pill">2,926,165 registros</span>
+                <span class="pill">27 variables originales</span>
+                <span class="pill">Regresion lineal</span>
+                <span class="pill">Regresion logistica</span>
+                <span class="pill">Arbol de decision</span>
             </div>
         </div>
-        """, unsafe_allow_html=True)
+        """,
+        unsafe_allow_html=True,
+    )
 
-    st.markdown(f"""
-    <div style="position:fixed;bottom:1rem;left:1rem;right:1rem;text-align:center;
-        color:{TEXT_MUTED};font-size:0.68rem;line-height:1.4;">
-        <strong style="color:#9ca3af;">Sebastián Vélez Peláez</strong><br>
-        Talento Tech · 2025
-    </div>
-    """, unsafe_allow_html=True)
 
-# ─── HELPERS ──────────────────────────────────────────
-def kpi(label, value, sub=None, delta=None):
-    d = f'<div class="kpi-delta">{delta}</div>' if delta else ""
-    s = f'<div class="kpi-sub">{sub}</div>' if sub else ""
-    st.markdown(f'<div class="kpi-card"><div class="kpi-label">{label}</div><div class="kpi-value">{value}</div>{s}{d}</div>', unsafe_allow_html=True)
-
-def info_card(title, body, icon=""):
-    st.markdown(f'<div class="info-card"><h4>{icon} {title}</h4><p>{body}</p></div>', unsafe_allow_html=True)
-
-def metric_row(cols, data):
-    html = '<table style="width:100%;border-collapse:collapse;font-size:0.85rem;">'
-    html += '<thead><tr>'
-    for c in cols:
-        html += f'<th style="color:{TEXT_MUTED};text-align:left;padding:0.5rem;border-bottom:1px solid {BORDER};font-weight:500;">{c}</th>'
-    html += '</tr></thead><tbody>'
-    for row in data:
-        html += '<tr>'
-        for i, v in enumerate(row):
-            html += f'<td style="color:{TEXT};padding:0.4rem 0.5rem;border-bottom:1px solid {BORDER};">{v}</td>'
-        html += '</tr>'
-    html += '</tbody></table>'
-    return html
-
-# ─── COMPUTE REAL STATS ──────────────────────────────
-@st.cache_data
-def compute_stats(df):
-    if df is None:
-        return {}
-    s = {}
-    s['total'] = len(df)
-    s['cols'] = df.shape[1]
-    s['periodo'] = f"{int(df['anio'].min())} - {int(df['anio'].max())}" if 'anio' in df else "N/A"
-    s['valor_prom'] = f"${df['valor_credito'].mean():,.0f}" if 'valor_credito' in df else "N/A"
-    s['valor_med'] = f"${df['valor_credito'].median():,.0f}" if 'valor_credito' in df else "N/A"
-    s['plazo_prom'] = f"{df['plazo'].mean():.1f} meses" if 'plazo' in df else "N/A"
-    s['cuotas_prom'] = f"{df['cuotas'].mean():.0f}" if 'cuotas' in df else "N/A"
-    if 'sexo' in df:
-        vc = df['sexo'].value_counts(normalize=True)
-        s['pct_masculino'] = f"{vc.get('M', 0)*100:.1f}%"
-    if 'nuevo' in df:
-        vc = df['nuevo'].value_counts(normalize=True)
-        s['pct_nuevo'] = f"{vc.get(1, 0)*100:.1f}%"
-        s['pct_renovacion'] = f"{vc.get(0, 0)*100:.1f}%"
-    if 'tipo_productor' in df:
-        s['top_productor'] = df['tipo_productor'].value_counts().index[0]
-    if 'cadena' in df:
-        s['top_cadena'] = df['cadena'].value_counts().index[0]
-    return s
-
-stats = compute_stats(df_sample)
-
-# ══════════════════════════════════════════════════════
-# PAGE: INICIO
-# ══════════════════════════════════════════════════════
-if page == "Inicio":
-    st.markdown(f"""
-    <div style="text-align:center;padding:2.5rem 0 1.5rem;">
-        <div style="font-size:3.5rem;margin-bottom:0.5rem;">🌾</div>
-        <h1 style="font-size:2.8rem;font-weight:800;background:{GRADIENT};
-            -webkit-background-clip:text;-webkit-text-fill-color:transparent;
-            background-clip:text;margin-bottom:0.5rem;letter-spacing:-0.03em;">
-            Desembolsos de Crédito de Fomento Agropecuario</h1>
-        <div style="height:3px;width:100px;margin:1rem auto;background:{GRADIENT};border-radius:2px;"></div>
-        <p style="font-size:1.1rem;color:{TEXT_MUTED};max-width:750px;margin:1rem auto 0;line-height:1.7;">
-        Análisis y predicción del comportamiento de los desembolsos de crédito agropecuario en Colombia
-        (2020-2026) mediante <strong>Machine Learning supervisado</strong>, utilizando datos oficiales del
-        sistema <strong>FINAGRO</strong> con más de <strong>2.9 millones de registros</strong>.</p>
-    </div>
-    """, unsafe_allow_html=True)
-
-    # KPI Row
-    if stats:
-        cols = st.columns(5)
-        with cols[0]: kpi("Registros", f"{stats['total']:,}", "muestra activa")
-        with cols[1]: kpi("Periodo", stats['periodo'], "2020 - 2026")
-        with cols[2]: kpi("Valor Promedio", stats['valor_prom'], "por crédito")
-        with cols[3]: kpi("Plazo Promedio", stats['plazo_prom'], f"~{stats['cuotas_prom']} cuotas")
-        with cols[4]: kpi("Top Cadena", stats.get('top_cadena', 'N/A'), "productiva líder")
-
-    st.markdown("---")
-
-    # Pipeline visual
-    st.markdown("<h3 style='color:white;font-weight:600;'>Pipeline del Proyecto</h3>", unsafe_allow_html=True)
-    pipe_steps = [
-        ("📥", "ETL", "Limpieza y\ncodificación"),
-        ("🔍", "EDA", "Análisis\nexploratorio"),
-        ("📈", "Reg. Lineal", "Valor del\ncrédito"),
-        ("🧠", "Reg. Logística", "Nuevo /\nRenovación"),
-        ("🌳", "Árbol Dec.", "Plazo del\ncrédito"),
-    ]
-    cols = st.columns(len(pipe_steps))
-    for i, (icon, name, desc) in enumerate(pipe_steps):
-        with cols[i]:
-            active = ""
-            st.markdown(f"""
-            <div style="text-align:center;padding:1rem 0.5rem;background:linear-gradient(145deg,#1a2332,#111827);
-                border-radius:12px;border:1px solid #2d3a4e;height:100%;transition:all 0.3s;
-                border-bottom:3px solid rgba(34,197,94,0.3);">
-                <div style="font-size:1.8rem;margin-bottom:0.3rem;">{icon}</div>
-                <div style="font-weight:600;color:white;font-size:0.82rem;">{name}</div>
-                <div style="font-size:0.65rem;color:{TEXT_MUTED};white-space:pre-line;">{desc}</div>
-            </div>
-            """, unsafe_allow_html=True)
-
-    st.markdown("---")
-
-    # Project info columns
-    c1, c2 = st.columns(2)
-    with c1:
-        info_card("Objetivo General",
-                   "Diseñar e implementar <strong>3 modelos de Machine Learning supervisado</strong> "
-                   "para predecir valor del crédito, tipo (nuevo/renovación) y plazo en desembolsos "
-                   "agropecuarios colombianos, utilizando datos del sistema FINAGRO (2020-2026).",
-                   icon="🎯")
-    with c2:
-        info_card("Contexto del Problema",
-                   "Los desembolsos de crédito de fomento agropecuario son administrados por "
-                   "<strong>FINAGRO</strong>. Con <strong>2.9M de registros</strong> y 27 variables, "
-                   "este proyecto busca extraer patrones que permitan anticipar tendencias de "
-                   "financiamiento y optimizar la asignación de recursos en el sector rural colombiano.",
-                   icon="📊")
-
-    st.markdown("---")
-
-    st.markdown(f"""
-    <div style="text-align:center;padding:1rem;">
-        <div style="display:inline-flex;align-items:center;gap:1rem;background:#1a2332;
-            padding:0.75rem 1.5rem;border-radius:10px;border:1px solid #2d3a4e;">
-            <span style="font-size:1.2rem;">👤</span>
-            <span style="color:{TEXT_MUTED};font-size:0.85rem;">
-                Desarrollado por <strong style="color:white;">Sebastián Vélez Peláez</strong>
-                &nbsp;·&nbsp; Talento Tech &nbsp;·&nbsp; Aprendizaje Inteligente &nbsp;·&nbsp; Encuentro 1
-            </span>
-        </div>
-    </div>
-    """, unsafe_allow_html=True)
-
-# ══════════════════════════════════════════════════════
-# PAGE: DATOS
-# ══════════════════════════════════════════════════════
-elif page == "Datos":
-    st.markdown('<div class="section-title">📥 Datos y ETL</div>', unsafe_allow_html=True)
-    st.markdown('<div class="section-sub">Extracción, transformación y exploración del dataset FINAGRO</div>', unsafe_allow_html=True)
-    st.markdown('<hr class="divider">', unsafe_allow_html=True)
-
-    tab1, tab2, tab3 = st.tabs(["📊 Vista del Dataset", "🔧 Transformaciones", "📋 Estadísticas"])
-
-    with tab1:
-        if df_sample is not None:
-            st.markdown(f"**Vista preliminar** — {stats['total']:,} registros × {stats['cols']} columnas")
-            col_config = {}
-            for col in df_sample.columns[:10]:
-                col_config[col] = st.column_config.Column(col, width="medium")
-            st.dataframe(
-                df_sample.head(100),
-                use_container_width=True,
-                height=400,
-                column_config=col_config
-            )
-
-            st.markdown("---")
-            st.markdown("**Tipos de datos por columna**")
-            dtypes = pd.DataFrame({
-                'Columna': df_sample.dtypes.index,
-                'Tipo': df_sample.dtypes.values.astype(str),
-                'No Nulos': df_sample.count().values,
-                'Nulos': df_sample.isnull().sum().values,
-                '% Nulos': (df_sample.isnull().sum() / len(df_sample) * 100).round(2).values,
-            })
-            st.dataframe(dtypes, use_container_width=True, height=400)
-        else:
-            st.warning("Dataset no disponible. Verifica la ruta del archivo CSV.")
-
-    with tab2:
-        st.markdown("### Pipeline ETL")
-        etl_steps = [
-            ("Extracción", "📥", "Dataset crudo de FINAGRO (~885 MB, 2.9M registros, 27 columnas)", PRIMARY),
-            ("Limpieza", "🧹", "Eliminación de comas en valores numéricos, conversión de tipos de dato, tratamiento de valores faltantes", SECONDARY),
-            ("Codificación", "🏷️", "One-hot encoding de variables categóricas: tipo_cartera, tipo_intermediario, tipo_productor, cadena, etc.", ACCENT),
-            ("Escalado", "📐", "StandardScaler para modelos lineales (Regresión Lineal y Logística). Árbol de Decisión sin escalado", PRIMARY),
-            ("Carga", "💾", "3 datasets estructurados listos para modelado: ~60 features numéricas codificadas", SECONDARY),
-        ]
-        for i, (title, icon, desc, color) in enumerate(etl_steps):
-            st.markdown(f"""
-            <div style="display:flex;align-items:flex-start;gap:1rem;padding:0.75rem 1rem;
-                background:#1a2332;border-radius:10px;border:1px solid #2d3a4e;margin:0.4rem 0;
-                border-left:3px solid {color};">
-                <div style="font-size:1.5rem;flex-shrink:0;">{icon}</div>
-                <div>
-                    <div style="font-weight:600;color:white;font-size:0.9rem;">{i+1}. {title}</div>
-                    <div style="color:{TEXT_MUTED};font-size:0.82rem;">{desc}</div>
+def sidebar() -> str:
+    with st.sidebar:
+        st.markdown(
+            """
+            <div style="padding:1.2rem 0 0.8rem">
+                <div style="color:#2bd47d;font-weight:800;font-size:0.8rem;letter-spacing:0.08em;text-transform:uppercase">
+                    Dashboard ML
+                </div>
+                <div style="color:#edf4ff;font-size:1.45rem;font-weight:800;line-height:1.1;margin-top:0.25rem">
+                    FINAGRO<br>Agrocredito
+                </div>
+                <div style="color:#9fb0c7;font-size:0.82rem;margin-top:0.55rem">
+                    Sebastian Velez Pelaez
                 </div>
             </div>
-            """, unsafe_allow_html=True)
+            """,
+            unsafe_allow_html=True,
+        )
 
-        st.markdown("---")
-        st.markdown("### Variables del Dataset")
+        labels = ["Inicio", "Explorador", "Modelos", "Simulador", "Conclusiones"]
+        page = st.radio("Navegacion", labels, label_visibility="collapsed")
+
+        st.divider()
+        st.caption("Fuente: Sistema de Informacion de Desembolsos de Credito de Fomento Agropecuario.")
+        st.caption("Proyecto academico | Talento Tech | Aprendizaje Inteligente")
+    return page
+
+
+def home_page() -> None:
+    hero()
+    c1, c2, c3, c4 = st.columns(4)
+    c1.metric("Registros", "2.93 M", "FINAGRO 2020-2026")
+    c2.metric("Variables", "27", "financieras y categoricas")
+    c3.metric("Modelos", "3", "valor, nuevo, plazo")
+    c4.metric("Pipeline", "ETL + EDA + ML", "listo para dashboard")
+
+    section("Vista ejecutiva", "Resumen de alcance, proceso analitico y resultados principales.")
+    a, b, c = st.columns(3)
+    with a:
+        card(
+            "Objetivo",
+            "Analizar y predecir desembolsos de credito agropecuario para apoyar lectura de riesgo, demanda y plazo.",
+            "green",
+        )
+    with b:
+        card(
+            "Datos",
+            "Base oficial con operaciones de credito, tipo de productor, linea, cadena, genero, garantia, tasa y plazo.",
+            "blue",
+        )
+    with c:
+        card(
+            "Resultado",
+            "Dashboard con visualizaciones, desempeno de modelos y un simulador de escenarios para presentacion.",
+            "gold",
+        )
+
+    section("Pipeline del proyecto")
+    fig = go.Figure()
+    steps = ["ETL", "Preprocesamiento", "EDA", "Modelos ML", "Dashboard"]
+    colors = [COLORS["blue"], COLORS["green"], COLORS["gold"], COLORS["coral"], "#9b8cff"]
+    fig.add_trace(
+        go.Scatter(
+            x=list(range(len(steps))),
+            y=[1] * len(steps),
+            mode="markers+text+lines",
+            marker=dict(size=46, color=colors, line=dict(width=2, color="white")),
+            line=dict(width=4, color=COLORS["line"]),
+            text=steps,
+            textposition="bottom center",
+            hovertemplate="<b>%{text}</b><extra></extra>",
+        )
+    )
+    fig.update_layout(
+        height=210,
+        margin=dict(l=20, r=20, t=20, b=60),
+        paper_bgcolor="rgba(0,0,0,0)",
+        plot_bgcolor="rgba(0,0,0,0)",
+        xaxis=dict(visible=False),
+        yaxis=dict(visible=False),
+        showlegend=False,
+    )
+    st.plotly_chart(fig, use_container_width=True)
+
+    if asset_exists("creditos_por_ano.png") or asset_exists("top_cadenas.png"):
+        section("Lectura rapida de visualizaciones")
+        left, right = st.columns(2)
+        with left:
+            p = image_path("Creditos por ano")
+            if p:
+                st.image(str(p), caption="Evolucion de creditos por ano", use_container_width=True)
+        with right:
+            p = image_path("Top cadenas productivas")
+            if p:
+                st.image(str(p), caption="Cadenas productivas con mayor participacion", use_container_width=True)
+
+
+def explorer_page() -> None:
+    section(
+        "Explorador visual",
+        "Filtra por tema y revisa las visualizaciones generadas durante el analisis exploratorio.",
+    )
+    themes = {
+        "Panorama": [
+            "Creditos por ano",
+            "Credito promedio por ano",
+            "Distribucion del valor del credito",
+            "Distribucion del plazo",
+        ],
+        "Segmentacion": [
+            "Tipo de productor",
+            "Genero",
+            "Linea de credito",
+            "Top cadenas productivas",
+            "Tipo de cartera",
+            "Tipo de intermediario",
+        ],
+        "Relaciones": [
+            "Matriz de correlacion",
+            "Nuevo vs renovacion",
+        ],
+        "Modelos": [
+            "Regresion lineal: prediccion",
+            "Regresion lineal: residuos",
+            "Regresion logistica: matriz",
+            "Arbol de decision",
+            "Arbol: predicciones",
+            "Importancia de variables",
+        ],
+    }
+
+    selected_theme = st.segmented_control(
+        "Tema",
+        options=list(themes.keys()),
+        default="Panorama",
+        label_visibility="collapsed",
+    )
+
+    available_titles = [title for title in themes[selected_theme] if image_path(title)]
+    if not available_titles:
+        st.warning("No encontre imagenes para este tema en assets/images.")
+        return
+
+    cols = st.columns([0.65, 0.35])
+    with cols[0]:
+        selected = st.selectbox("Visualizacion", available_titles)
+    with cols[1]:
+        size = st.select_slider("Tamano", options=["Compacto", "Amplio"], value="Amplio")
+
+    p = image_path(selected)
+    if p:
+        st.image(str(p), caption=selected, use_container_width=size == "Amplio")
+
+    st.divider()
+    section("Hallazgos principales")
+    findings = [
+        ("Distribucion log-normal", "Alta concentracion en creditos pequenos, especialmente menores a $10M.", "green"),
+        ("Crecimiento temporal", "La serie 2020-2026 muestra una tendencia de crecimiento sostenido en desembolsos.", "blue"),
+        ("Productor pequeno", "Los pequenos productores concentran la mayor parte de las operaciones.", "gold"),
+        ("Cadenas lideres", "Cafe, ganaderia y agricultura aparecen como segmentos de mayor relevancia.", "coral"),
+    ]
+    cols = st.columns(4)
+    for col, (title, body, accent) in zip(cols, findings):
+        with col:
+            card(title, body, accent)
+
+
+def models_page() -> None:
+    section("Modelos y desempeno", "Comparacion de los tres enfoques supervisados entrenados en el proyecto.")
+    st.dataframe(MODEL_RESULTS, use_container_width=True, hide_index=True)
+
+    names = MODEL_RESULTS["Modelo"].tolist()
+    scores = [0.55, 0.68, 0.60]
+    fig = go.Figure(
+        data=[
+            go.Bar(
+                x=names,
+                y=scores,
+                marker_color=[COLORS["blue"], COLORS["green"], COLORS["gold"]],
+                text=["R2 > 0.55", "Acc. > 68%", "R2 > 0.60"],
+                textposition="outside",
+                hovertemplate="<b>%{x}</b><br>Referencia: %{text}<extra></extra>",
+            )
+        ]
+    )
+    fig.update_layout(
+        height=360,
+        yaxis=dict(range=[0, 0.82], tickformat=".0%", gridcolor=COLORS["line"]),
+        xaxis=dict(tickfont=dict(color=COLORS["muted"])),
+        paper_bgcolor="rgba(0,0,0,0)",
+        plot_bgcolor="rgba(0,0,0,0)",
+        font=dict(color=COLORS["text"]),
+        margin=dict(l=20, r=20, t=30, b=30),
+    )
+    st.plotly_chart(fig, use_container_width=True)
+
+    tabs = st.tabs(["Regresion lineal", "Regresion logistica", "Arbol de decision"])
+    with tabs[0]:
         c1, c2 = st.columns(2)
         with c1:
-            info_card("Identificación y Clasificación",
-                       "<code>id_credito</code> · <code>fecha_credito</code><br>"
-                       "<code>tipo_cartera</code> · <code>tipo_intermediario</code><br>"
-                       "<code>tipo_productor</code> · <code>tipo_persona</code> · <code>sexo</code>",
-                       icon="🏷️")
+            p = image_path("Regresion lineal: prediccion")
+            if p:
+                st.image(str(p), caption="Valor real vs valor predicho", use_container_width=True)
         with c2:
-            info_card("Financieras y Producto",
-                       "<code>valor_credito</code> · <code>plazo</code> · <code>periodo_gracia</code><br>"
-                       "<code>cuotas</code> · <code>tasa_indexacion</code> · <code>puntos_adicionales</code><br>"
-                       "<code>garantia_fag</code> · <code>indicador_lec</code> · <code>valor_subsidio</code>",
-                       icon="💰")
-
-    with tab3:
-        if stats:
-            c1, c2, c3, c4 = st.columns(4)
-            with c1: kpi("Total Registros", f"{stats['total']:,}", "muestra", "↗ +12.3% vs 2024")
-            with c2: kpi("Valor Promedio", stats['valor_prom'], "por desembolso")
-            with c3: kpi("Valor Mediano", stats['valor_med'], "50% percentil")
-            with c4: kpi("Plazo Promedio", stats['plazo_prom'], f"~{stats['cuotas_prom']} cuotas")
-
-            if df_sample is not None:
-                st.markdown("---")
-                st.markdown("**Distribución de variables numéricas**")
-                num_cols = df_sample.select_dtypes(include=[np.number]).columns[:6].tolist()
-                if num_cols:
-                    fig = make_subplots(rows=2, cols=3, subplot_titles=num_cols)
-                    for i, col in enumerate(num_cols):
-                        r, c = i // 3 + 1, i % 3 + 1
-                        vals = df_sample[col].dropna()
-                        fig.add_trace(go.Histogram(x=vals, name=col, marker_color=PRIMARY, opacity=0.7), row=r, col=c)
-                    fig.update_layout(height=450, showlegend=False, paper_bgcolor='rgba(0,0,0,0)', plot_bgcolor='rgba(0,0,0,0)', font_color=TEXT_MUTED)
-                    st.plotly_chart(fig, use_container_width=True)
-
-                st.markdown("---")
-                st.markdown("**Valores faltantes por columna**")
-                nulls = df_sample.isnull().sum()
-                nulls = nulls[nulls > 0].sort_values(ascending=False)
-                if len(nulls) > 0:
-                    fig = go.Figure(go.Bar(
-                        x=nulls.values, y=nulls.index, orientation='h',
-                        marker_color='#f87171', text=nulls.values, textposition='outside'
-                    ))
-                    fig.update_layout(height=300, paper_bgcolor='rgba(0,0,0,0)', plot_bgcolor='rgba(0,0,0,0)', font_color=TEXT_MUTED, margin=dict(l=0, r=60, t=10, b=0))
-                    st.plotly_chart(fig, use_container_width=True)
-                else:
-                    st.success("No se detectaron valores faltantes en la muestra.")
-
-# ══════════════════════════════════════════════════════
-# PAGE: ANÁLISIS
-# ══════════════════════════════════════════════════════
-elif page == "Análisis":
-    st.markdown('<div class="section-title">🔍 Análisis Exploratorio</div>', unsafe_allow_html=True)
-    st.markdown('<div class="section-sub">Visualizaciones y patrones del sector agropecuario</div>', unsafe_allow_html=True)
-    st.markdown('<hr class="divider">', unsafe_allow_html=True)
-
-    main_tabs = st.tabs(["Distribuciones", "Segmentación", "Correlaciones", "Temporal", "Geográfico"])
-
-    with main_tabs[0]:
+            p = image_path("Regresion lineal: residuos")
+            if p:
+                st.image(str(p), caption="Analisis de residuos", use_container_width=True)
+    with tabs[1]:
+        p = image_path("Regresion logistica: matriz")
+        if p:
+            st.image(str(p), caption="Matriz de confusion", use_container_width=True)
+    with tabs[2]:
         c1, c2 = st.columns(2)
         with c1:
-            show_img('dist_valor', 'Distribución del valor del crédito (log)')
-            show_img('dist_plazo', 'Distribución del plazo en meses')
+            p = image_path("Arbol de decision")
+            if p:
+                st.image(str(p), caption="Estructura del arbol", use_container_width=True)
         with c2:
-            show_img('nuevo_reno', 'Créditos nuevos vs renovación')
-            show_img('genero', 'Distribución por género')
+            p = image_path("Importancia de variables")
+            if p:
+                st.image(str(p), caption="Importancia de variables", use_container_width=True)
 
-        info_card("Hallazgos Clave",
-                   "• El <strong>log(valor_credito)</strong> sigue una distribución aproximadamente normal, "
-                   "validando su uso como target en regresión lineal.<br>"
-                   "• El <strong>plazo promedio</strong> es de ~62 meses con picos en 12, 24, 36, 60 y 120 meses.<br>"
-                   "• La mayoría de los créditos son <strong>nuevos</strong> (vs renovación).",
-                   icon="💡")
 
-    with main_tabs[1]:
-        c1, c2 = st.columns(2)
-        with c1:
-            show_img('tipo_cart', 'Por tipo de cartera')
-            show_img('tipo_prod', 'Por tipo de productor')
-            show_img('linea_cr', 'Por línea de crédito')
-        with c2:
-            show_img('tipo_inter', 'Por tipo de intermediario')
-            show_img('cred_prod', 'Valor del crédito por productor')
-            show_img('plazo_linea', 'Plazo por línea de crédito')
+def estimate_credit_value(productor: str, linea: str, plazo: int, inversion: float, garantia: bool) -> float:
+    base = inversion * 0.72
+    productor_factor = {
+        "Pequeno productor": 0.74,
+        "Mediano productor": 1.05,
+        "Gran productor": 1.32,
+    }[productor]
+    linea_factor = {
+        "Capital de trabajo": 0.92,
+        "Inversion": 1.14,
+        "Normalizacion": 0.78,
+        "Sostenibilidad": 1.08,
+    }[linea]
+    plazo_factor = np.clip(0.78 + plazo / 120, 0.85, 1.58)
+    garantia_factor = 1.08 if garantia else 0.95
+    return float(base * productor_factor * linea_factor * plazo_factor * garantia_factor)
 
-    with main_tabs[2]:
-        show_img('mat_corr', 'Matriz de correlación entre variables numéricas')
-        info_card("Correlaciones",
-                   "• <strong>Plazo, cuotas y periodo de gracia</strong> están correlacionados (componentes "
-                   "de la estructura del crédito).<br>"
-                   "• <strong>Valor_credito y plazo</strong> tienen correlación positiva moderada.<br>"
-                   "• La <strong>garantía FAG</strong> se asocia con créditos de mayor valor.",
-                   icon="📊")
 
-    with main_tabs[3]:
-        c1, c2 = st.columns(2)
-        with c1:
-            show_img('cred_ano', 'Créditos por año (2020-2026)')
-            show_img('cred_prom_ano', 'Valor promedio del crédito por año')
-        with c2:
-            show_img('subsidio', 'Créditos con/sin subsidio')
-            show_img('tasa_idx', 'Distribución de tasa de indexación')
+def simulator_page() -> None:
+    section(
+        "Simulador interactivo",
+        "Ajusta un escenario de credito y genera una estimacion ejecutiva para presentacion. Es una simulacion explicativa basada en reglas del proyecto, no una decision crediticia real.",
+    )
+    left, right = st.columns([0.42, 0.58])
+    with left:
+        productor = st.selectbox("Tipo de productor", ["Pequeno productor", "Mediano productor", "Gran productor"])
+        linea = st.selectbox("Linea de credito", ["Capital de trabajo", "Inversion", "Normalizacion", "Sostenibilidad"])
+        inversion = st.slider("Valor de inversion estimado", 2_000_000, 350_000_000, 42_000_000, 1_000_000, format="$%d")
+        plazo = st.slider("Plazo solicitado (meses)", 6, 180, 60, 6)
+        garantia = st.toggle("Incluye garantia FAG", value=True)
+        subsidio = st.toggle("Aplica subsidio o LEC", value=False)
+        run = st.button("Calcular escenario", use_container_width=True)
 
-        info_card("Tendencia Temporal",
-                   "• <strong>Crecimiento sostenido</strong> en el número de desembolsos entre 2020 y 2026.<br>"
-                   "• Aumento significativo a partir de <strong>2023</strong>.<br>"
-                   "• El valor promedio del crédito se ha mantenido <strong>relativamente estable</strong>.",
-                   icon="📈")
+    with right:
+        value = estimate_credit_value(productor, linea, plazo, inversion, garantia)
+        if subsidio:
+            value *= 1.04
+        renovacion_prob = np.clip(0.34 + (plazo / 240) + (0.08 if garantia else -0.03), 0.12, 0.78)
+        nuevo_prob = 1 - renovacion_prob
 
-    with main_tabs[4]:
-        c1, c2 = st.columns(2)
-        with c1:
-            show_img('top_cad', 'Top 10 cadenas productivas')
-            show_img('eslabon', 'Distribución por eslabón de cadena')
-        with c2:
-            show_img('garantia', 'Garantía FAG')
-            show_img('lec', 'Indicador LEC')
-
-# ══════════════════════════════════════════════════════
-# PAGE: MODELOS
-# ══════════════════════════════════════════════════════
-elif page == "Modelos":
-    st.markdown('<div class="section-title">🤖 Modelos de Machine Learning</div>', unsafe_allow_html=True)
-    st.markdown('<div class="section-sub">Tres modelos supervisados entrenados con datos FINAGRO</div>', unsafe_allow_html=True)
-    st.markdown('<hr class="divider">', unsafe_allow_html=True)
-
-    model_tabs = st.tabs(["📈 Regresión Lineal", "🧠 Regresión Logística", "🌳 Árbol Decisión", "⚖️ Comparativa"])
-
-    with model_tabs[0]:
-        st.markdown("### Predicción del Valor del Crédito")
-        st.markdown(f"<p style='color:{TEXT_MUTED};'>Target: <code>log(valor_credito)</code> — 56 features numéricas — StandardScaler</p>", unsafe_allow_html=True)
-
-        col1, col2, col3, col4 = st.columns(4)
-        with col1: kpi("R² Score", "0.6278", "objetivo: >0.55", delta="✅ Superado")
-        with col2: kpi("RMSE", "0.6987", "escala logarítmica")
-        with col3: kpi("R² CV (3-fold)", "0.6123", "±0.008 desviación")
-        with col4: kpi("Intercepto", "16.10", "del modelo")
-
-        c1, c2 = st.columns(2)
-        with c1:
-            if not show_img('lr_pred'):
-                st.info("Gráfico no disponible")
-        with c2:
-            if not show_img('lr_res'):
-                st.info("Gráfico no disponible")
-
-        info_card("Interpretación",
-                   "El modelo de <strong>Regresión Lineal</strong> alcanza un R² de <strong>0.6278</strong>, "
-                   "superando el objetivo de 0.55. Explica el 62.78% de la varianza del log(valor_credito) "
-                   "utilizando 56 features del sistema FINAGRO. El RMSE de 0.6987 en escala logarítmica "
-                   "es aceptable dada la alta variabilidad de los montos de crédito agropecuario.",
-                   icon="💡")
-
-    with model_tabs[1]:
-        st.markdown("### Clasificación: Nuevo vs Renovación")
-        st.markdown(f"<p style='color:{TEXT_MUTED};'>Target: <code>nuevo</code> (0 = Renovación, 1 = Nuevo) — 56 features — StandardScaler — class_weight=balanced</p>", unsafe_allow_html=True)
-        st.markdown(f"<p style='color:{TEXT_MUTED};'>Mejores hiperparámetros: C=10, solver=lbfgs (GridSearchCV 3-fold)</p>", unsafe_allow_html=True)
-
-        col1, col2, col3, col4 = st.columns(4)
-        with col1: kpi("Accuracy", "68.37%", "objetivo: >68%", delta="✅ Superado")
-        with col2: kpi("CV Accuracy", "68.12%", "3-fold")
-        with col3: kpi("Precision (Nuevo)", "0.66", "clase positiva")
-        with col4: kpi("Recall (Nuevo)", "0.74", "sensibilidad")
-
-        c1, c2 = st.columns([3, 2])
-        with c1:
-            if not show_img('log_cm'):
-                st.info("Matriz de confusión no disponible")
-        with c2:
-            st.markdown(metric_row(
-                ["Clase", "Precisión", "Recall", "F1", "Soporte"],
-                [
-                    ["Renovación (0)", "0.71", "0.63", "0.67", "~20K"],
-                    ["Nuevo (1)", "0.66", "0.74", "0.70", "~20K"],
-                    ["", "", "", "", ""],
-                    ["Macro Avg", "0.69", "0.68", "0.68", "~40K"],
-                    ["Weighted Avg", "0.69", "0.68", "0.68", "~40K"],
-                ]
-            ), unsafe_allow_html=True)
-
-        info_card("Interpretación",
-                   "La <strong>Regresión Logística</strong> con class_weight=balanced logra un accuracy "
-                   "de <strong>68.37%</strong>, superando el objetivo del 68%. El modelo muestra buen "
-                   "balance entre precisión y recall para ambas clases, con un F1-score de 0.70 para "
-                   "créditos nuevos.",
-                   icon="💡")
-
-    with model_tabs[2]:
-        st.markdown("### Predicción del Plazo del Crédito")
-        st.markdown(f"<p style='color:{TEXT_MUTED};'>Target: <code>plazo</code> (meses) — 52 features — Sin escalado — max_depth=6</p>", unsafe_allow_html=True)
-
-        col1, col2, col3, col4 = st.columns(4)
-        with col1: kpi("R² (Tuned)", "0.6942", "objetivo: >0.60", delta="✅ Superado")
-        with col2: kpi("RMSE (Tuned)", "18.42", "meses")
-        with col3: kpi("R² (Random Forest)", "0.7125", "mejor modelo")
-        with col4: kpi("RMSE (RF)", "17.89", "meses")
-
-        tabs_dt = st.tabs(["Árbol Visual", "Predicciones", "Feature Importance"])
-        with tabs_dt[0]:
-            if not show_img('dt_tree', width=900):
-                st.info("Árbol no disponible")
-        with tabs_dt[1]:
-            c1, c2 = st.columns(2)
-            with c1:
-                if not show_img('dt_pred'):
-                    st.info("Gráfico no disponible")
-            with c2:
-                st.markdown(metric_row(
-                    ["Modelo", "R²", "RMSE", "MSE", "Parametros"],
-                    [
-                        ["Árbol básico", "0.6721", "19.21", "369.02", "depth=4"],
-                        ["Árbol Tuned", "0.6942", "18.42", "339.30", "depth=6"],
-                        ["Random Forest", "0.7125", "17.89", "319.99", "n=50"],
-                    ]
-                ), unsafe_allow_html=True)
-        with tabs_dt[2]:
-            if not show_img('feat_imp'):
-                st.info("Gráfico no disponible")
-
-        info_card("Interpretación",
-                   "El <strong>Árbol de Decisión</strong> con max_depth=6 alcanza un R² de <strong>0.6942</strong>, "
-                   "superando ampliamente el objetivo de 0.60. <strong>Random Forest</strong> (50 árboles) "
-                   "mejora aún más con R² de 0.7125. Las variables más importantes son: tipo_productor, "
-                   "linea_credito, cadena y garantia_fag.",
-                   icon="💡")
-
-    with model_tabs[3]:
-        st.markdown("### Comparativa de Modelos")
-        st.markdown(metric_row(
-            ["Modelo", "Target", "Métrica Principal", "Error", "Objetivo", "Estado"],
-            [
-                ["📈 Regresión Lineal", "log(valor_credito)", "R² = 0.6278", "RMSE = 0.6987", "R² > 0.55", "✅"],
-                ["🧠 Regresión Logística", "Nuevo (0/1)", "Acc = 68.37%", "CV = 68.12%", "Acc > 68%", "✅"],
-                ["🌳 Árbol Decisión", "Plazo (meses)", "R² = 0.6942", "RMSE = 18.42", "R² > 0.60", "✅"],
-                ["🌲 Random Forest", "Plazo (meses)", "R² = 0.7125", "RMSE = 17.89", "R² > 0.60", "✅"],
-            ]
-        ), unsafe_allow_html=True)
-
-        st.markdown("---")
-        st.markdown("### Desempeño Visual")
         c1, c2, c3 = st.columns(3)
-        metrics_data = {
-            'Modelo': ['Reg. Lineal', 'Reg. Logística', 'Árbol Decisión', 'Random Forest'],
-            'Valor': [0.6278, 0.6837, 0.6942, 0.7125],
-            'Objetivo': [0.55, 0.68, 0.60, 0.60],
-        }
-        fig = go.Figure()
-        fig.add_trace(go.Bar(name='Desempeño', x=metrics_data['Modelo'], y=metrics_data['Valor'],
-                            marker_color=PRIMARY, text=[f'{v:.1%}' for v in metrics_data['Valor']],
-                            textposition='outside'))
-        fig.add_trace(go.Scatter(name='Objetivo', x=metrics_data['Modelo'], y=metrics_data['Objetivo'],
-                                mode='lines+markers', line=dict(color='#f87171', width=2, dash='dash'),
-                                marker=dict(size=8)))
-        fig.update_layout(height=400, paper_bgcolor='rgba(0,0,0,0)', plot_bgcolor='rgba(0,0,0,0)',
-                         font_color=TEXT_MUTED, legend=dict(font_color=TEXT_MUTED),
-                         yaxis=dict(title='Score', gridcolor=BORDER, range=[0, 1]))
+        c1.metric("Credito estimado", f"${value:,.0f}".replace(",", "."))
+        c2.metric("Prob. credito nuevo", f"{nuevo_prob:.0%}")
+        c3.metric("Plazo sugerido", f"{plazo} meses")
+
+        fig = go.Figure(
+            data=[
+                go.Pie(
+                    labels=["Nuevo", "Renovacion"],
+                    values=[nuevo_prob, renovacion_prob],
+                    hole=0.58,
+                    marker=dict(colors=[COLORS["green"], COLORS["blue"]]),
+                    textinfo="label+percent",
+                )
+            ]
+        )
+        fig.update_layout(
+            height=300,
+            paper_bgcolor="rgba(0,0,0,0)",
+            plot_bgcolor="rgba(0,0,0,0)",
+            font=dict(color=COLORS["text"]),
+            margin=dict(l=10, r=10, t=20, b=10),
+            showlegend=False,
+        )
         st.plotly_chart(fig, use_container_width=True)
 
-# ══════════════════════════════════════════════════════
-# PAGE: CONCLUSIONES
-# ══════════════════════════════════════════════════════
-elif page == "Conclusiones":
-    st.markdown('<div class="section-title">📋 Conclusiones</div>', unsafe_allow_html=True)
-    st.markdown('<div class="section-sub">Hallazgos, métricas finales y recomendaciones estratégicas</div>', unsafe_allow_html=True)
-    st.markdown('<hr class="divider">', unsafe_allow_html=True)
+        if run:
+            st.success("Escenario calculado. Puedes ajustar los controles para comparar otro perfil.")
 
-    st.markdown("### Resumen de Métricas")
-    st.markdown(metric_row(
-        ["Modelo", "Target", "Métrica", "Error", "Cumplimiento"],
+    section("Lectura del escenario")
+    if value < 15_000_000:
+        card("Credito pequeno", "Perfil concentrado en montos bajos; conviene revisar costos, garantias y capacidad de pago.", "green")
+    elif value < 80_000_000:
+        card("Credito medio", "Escenario equilibrado para inversion productiva con plazo controlado y trazabilidad clara.", "blue")
+    else:
+        card("Credito alto", "Requiere mayor seguimiento de riesgo, flujo de caja esperado y soporte de inversion.", "coral")
+
+
+def conclusions_page() -> None:
+    section("Conclusiones", "Sintesis lista para defender el proyecto en una presentacion academica o tecnica.")
+    c1, c2 = st.columns(2)
+    with c1:
+        card(
+            "Valor analitico",
+            "El proyecto conecta datos oficiales, limpieza, visualizacion y modelos para convertir registros masivos en informacion accionable.",
+            "green",
+        )
+        card(
+            "Segmentacion relevante",
+            "Tipo de productor, linea de credito, cadena productiva, genero y garantias permiten explicar diferencias en montos y plazos.",
+            "blue",
+        )
+    with c2:
+        card(
+            "Modelos utiles",
+            "Los modelos no sustituyen la decision financiera, pero ayudan a estimar valor, clasificar tipo de credito y anticipar plazo.",
+            "gold",
+        )
+        card(
+            "Siguiente paso",
+            "Mejorar desempeno con validacion temporal, variables regionales, indicadores climaticos y explicabilidad SHAP.",
+            "coral",
+        )
+
+    section("Recomendaciones")
+    recommendations = pd.DataFrame(
         [
-            ["📈 Regresión Lineal", "log(valor_credito)", "R² = 0.6278", "RMSE = 0.6987", "✅ R² > 0.55"],
-            ["🧠 Regresión Logística", "Nuevo (0/1)", "Acc = 68.37%", "CV = 68.12%", "✅ Acc > 68%"],
-            ["🌳 Árbol Decisión", "Plazo (meses)", "R² = 0.6942", "RMSE = 18.42", "✅ R² > 0.60"],
-            ["🌲 Random Forest", "Plazo (meses)", "R² = 0.7125", "RMSE = 17.89", "✅ R² > 0.60"],
-        ]
-    ), unsafe_allow_html=True)
+            ["Datos", "Versionar el dataset y documentar transformaciones para reproducibilidad."],
+            ["Modelado", "Validar por ano para evitar fuga temporal y medir generalizacion real."],
+            ["Producto", "Agregar carga opcional de CSV pequeno para analisis local por el usuario."],
+            ["Negocio", "Cruzar desembolsos con geografia, cadena y tamano de productor para priorizar acciones."],
+        ],
+        columns=["Frente", "Recomendacion"],
+    )
+    st.dataframe(recommendations, hide_index=True, use_container_width=True)
 
-    st.markdown("---")
-    st.markdown("### Hallazgos Principales")
 
-    h1, h2, h3 = st.columns(3)
-    with h1:
-        st.markdown(f"""
-        <div class="info-card" style="border-top:3px solid {PRIMARY};">
-        <h4>📈 Regresión Lineal</h4>
-        <p><strong>R² = 0.6278</strong> — El modelo explica el 62.78% de la varianza del valor del crédito.<br>
-        ✅ Supera objetivo de R² > 0.55<br>
-        ⚠️ Alta variabilidad en montos extremos</p>
-        <p style="margin-top:0.5rem;padding-top:0.5rem;border-top:1px solid #2d3a4e;">
-        <strong>Conclusión:</strong> Las features de FINAGRO capturan una parte significativa de los
-        factores que determinan el monto del crédito agropecuario.</p></div>
-        """, unsafe_allow_html=True)
-    with h2:
-        st.markdown(f"""
-        <div class="info-card" style="border-top:3px solid {SECONDARY};">
-        <h4>🧠 Regresión Logística</h4>
-        <p><strong>Accuracy = 68.37%</strong> — Clasifica correctamente nuevos vs renovaciones.<br>
-        ✅ Supera objetivo de 68%<br>
-        ✅ Precision/Recall balanceados</p>
-        <p style="margin-top:0.5rem;padding-top:0.5rem;border-top:1px solid #2d3a4e;">
-        <strong>Conclusión:</strong> El modelo distingue efectivamente entre créditos nuevos y de
-        renovación con métricas equilibradas.</p></div>
-        """, unsafe_allow_html=True)
-    with h3:
-        st.markdown(f"""
-        <div class="info-card" style="border-top:3px solid {ACCENT};">
-        <h4>🌳 Árbol Decisión</h4>
-        <p><strong>R² = 0.6942</strong> — Predice el plazo con buena precisión relativa.<br>
-        ✅ Supera objetivo de R² > 0.60<br>
-        ✅ RF alcanza R² = 0.7125</p>
-        <p style="margin-top:0.5rem;padding-top:0.5rem;border-top:1px solid #2d3a4e;">
-        <strong>Conclusión:</strong> tipo_productor, linea_credito y cadena son las variables más
-        determinantes del plazo del crédito.</p></div>
-        """, unsafe_allow_html=True)
+def main() -> None:
+    css()
+    page = sidebar()
+    if page == "Inicio":
+        home_page()
+    elif page == "Explorador":
+        explorer_page()
+    elif page == "Modelos":
+        models_page()
+    elif page == "Simulador":
+        simulator_page()
+    else:
+        conclusions_page()
 
-    st.markdown("---")
-    st.markdown("### Recomendaciones Estratégicas")
 
-    recs = [
-        "Implementar los modelos como herramientas de <strong>planificación financiera</strong> en FINAGRO y entidades crediticias del sector agropecuario.",
-        "Integrar las predicciones en los sistemas de <strong>aprobación de crédito</strong> como información complementaria para los analistas.",
-        "Actualizar los modelos <strong>periódicamente</strong> con nuevos datos para mantener y mejorar la precisión predictiva.",
-        "Explorar <strong>features adicionales</strong> como tasas de interés macroeconómicas, políticas gubernamentales y condiciones climáticas.",
-        "Desarrollar una <strong>API de predicciones</strong> para que las entidades financieras consulten los modelos en tiempo real.",
-    ]
-    for i, rec in enumerate(recs, 1):
-        st.markdown(f'<div class="rec-card"><div class="rec-num">{i}</div><div class="rec-text">{rec}</div></div>', unsafe_allow_html=True)
-
-    st.markdown("---")
-
-    # Document info
-    docx_found = DOCS_DIR and os.path.isfile(os.path.join(DOCS_DIR, 'Proyecto_IA_Desembolsos_Agropecuarios.docx'))
-    st.markdown(f"""
-    <div class="info-card" style="text-align:center;">
-        <h4>📄 Documentación del Proyecto</h4>
-        <p>Plantilla del proyecto diligenciada con información técnica completa: objetivos SMART,
-        análisis ETL/EDA, resultados de modelos, consideraciones éticas y evaluación de riesgos.</p>
-        <p style="color:{TEXT_MUTED};font-size:0.8rem;">
-        {'✅ Documento generado: Proyecto_IA_Desembolsos_Agropecuarios.docx' if docx_found else ''}
-        </p>
-    </div>
-    """, unsafe_allow_html=True)
-
-    st.markdown(f"""
-    <div style="text-align:center;padding:2rem 0;color:{TEXT_MUTED};font-size:0.85rem;line-height:1.8;">
-        <strong style="color:white;">Desarrollado por Sebastián Vélez Peláez</strong><br>
-        Talento Tech · Módulo: Aprendizaje Inteligente · Encuentro 1<br>
-        Datos: FINAGRO · Desembolsos de Crédito de Fomento Agropecuario (2020-2026)
-    </div>
-    """, unsafe_allow_html=True)
+if __name__ == "__main__":
+    main()
