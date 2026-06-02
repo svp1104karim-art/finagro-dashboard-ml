@@ -373,7 +373,7 @@ def sidebar() -> str:
             unsafe_allow_html=True,
         )
 
-        labels = ["Inicio", "Explorador", "Modelos", "Simulador", "Conclusiones"]
+        labels = ["Inicio", "Explorador", "Metodologia ML", "Cuadernos (Notebooks)", "Modelos", "Simulador", "Asistente GenIA", "Conclusiones"]
         page = st.radio("Navegacion", labels, label_visibility="collapsed")
 
         st.divider()
@@ -577,6 +577,79 @@ def models_page() -> None:
                 st.image(str(p), caption="Importancia de variables", use_container_width=True)
 
 
+def ml_methodology_page() -> None:
+    section(
+        "Metodologia de Machine Learning",
+        "Explicacion paso a paso del pipeline analitico: desde la extraccion de datos crudos hasta el despliegue de modelos predictivos.",
+    )
+
+    st.markdown("---")
+
+    # Paso 1: ETL
+    st.markdown('### <span style="color:#2bd47d;">Paso 1:</span> Extraccion y Transformacion (ETL)', unsafe_allow_html=True)
+    st.markdown(
+        """
+        El proceso comenzo con la extraccion de la base de datos oficial de **FINAGRO**, compuesta por mas de **2.9 millones de registros** 
+        y 27 variables iniciales. 
+        
+        **Acciones clave realizadas:**
+        * Limpieza de datos nulos y tratamiento de valores atipicos.
+        * Estandarizacion de formatos de fecha y limpieza de cadenas de texto (eliminacion de caracteres especiales en valores monetarios).
+        * Reduccion de dimensionalidad y seleccion de las variables con mayor peso analitico.
+        """
+    )
+
+    # Paso 2: EDA
+    st.markdown('<br>### <span style="color:#4da3ff;">Paso 2:</span> Analisis Exploratorio (EDA)', unsafe_allow_html=True)
+    st.markdown(
+        """
+        Mediante el Analisis Exploratorio de Datos (EDA), identificamos patrones subyacentes, distribuciones y 
+        colinealidades. Esto nos permitio entender el comportamiento del negocio antes de modelar.
+        """
+    )
+    c1, c2 = st.columns(2)
+    with c1:
+        p = image_path("Matriz de correlacion")
+        if p:
+            st.image(str(p), caption="Matriz de Correlacion: Identificando multicolinealidad", use_container_width=True)
+    with c2:
+        p = image_path("Distribucion del valor del credito")
+        if p:
+            st.image(str(p), caption="Distribucion Log-Normal del valor del credito", use_container_width=True)
+
+    # Paso 3: Feature Engineering
+    st.markdown('<br>### <span style="color:#f2b84b;">Paso 3:</span> Ingenieria de Caracteristicas', unsafe_allow_html=True)
+    st.markdown(
+        """
+        Los algoritmos de Machine Learning requieren datos numericos y estructurados. En esta fase aplicamos transformaciones matematicas:
+        * **One-Hot Encoding:** Convertimos variables categoricas (ej. Linea de credito, Tipo de productor) en variables binarias (Dummy variables).
+        * **Escalado (StandardScaler):** Normalizamos las variables financieras para que tengan media 0 y desviacion estandar 1, mejorando la convergencia de modelos lineales.
+        * **Transformacion Logaritmica:** Aplicamos logaritmo natural al valor del credito para normalizar su distribucion.
+        """
+    )
+    c1, c2 = st.columns(2)
+    with c1:
+        p = image_path("Nuevo vs renovacion")
+        if p:
+            st.image(str(p), caption="Balance de clases: Creditos Nuevos vs Renovaciones", use_container_width=True)
+    with c2:
+        p = image_path("Importancia de variables")
+        if p:
+            st.image(str(p), caption="Feature Importance: Peso de las variables predictoras", use_container_width=True)
+
+    # Paso 4 y 5
+    st.markdown('<br>### <span style="color:#ff6f61;">Paso 4:</span> Modelado y Evaluacion', unsafe_allow_html=True)
+    st.markdown(
+        """
+        Dividimos el conjunto de datos en **80% entrenamiento** y **20% prueba**, aplicando validacion cruzada (Cross-Validation) 
+        para evitar el sobreajuste (overfitting). Se implementaron tres enfoques distintos dependiendo del problema de negocio:
+        
+        1. **Regresion Lineal:** Para predecir variables continuas financieras.
+        2. **Regresion Logistica:** Modelo de clasificacion para estimar la probabilidad de una renovacion.
+        3. **Arboles de Decision:** Algoritmos no lineales para capturar decisiones de plazos por rangos y reglas de negocio.
+        """
+    )
+
 def estimate_credit_value(productor: str, linea: str, plazo: int, inversion: float, garantia: bool) -> float:
     base = inversion * 0.72
     productor_factor = {
@@ -655,6 +728,140 @@ def simulator_page() -> None:
         card("Credito alto", "Requiere mayor seguimiento de riesgo, flujo de caja esperado y soporte de inversion.", "coral")
 
 
+def genia_page() -> None:
+    section(
+        "Asistente GenIA",
+        "Interactua con el analisis de datos de FINAGRO utilizando inteligencia artificial generativa.",
+    )
+    
+    st.markdown("---")
+    
+    # Initialize chat history
+    if "messages" not in st.session_state:
+        st.session_state.messages = [
+            {"role": "assistant", "content": "¡Hola! Soy tu asistente GenIA. Preguntame sobre los desembolsos de FINAGRO, resultados de los modelos predictivos, o tendencias del sector agropecuario."}
+        ]
+
+    # Display chat messages from history
+    for message in st.session_state.messages:
+        with st.chat_message(message["role"]):
+            st.markdown(message["content"])
+
+    # React to user input
+    if prompt := st.chat_input("Escribe tu pregunta sobre FINAGRO o los modelos ML..."):
+        # Display user message
+        st.session_state.messages.append({"role": "user", "content": prompt})
+        with st.chat_message("user"):
+            st.markdown(prompt)
+
+        # Simulate GenAI response
+        with st.chat_message("assistant"):
+            import time
+            message_placeholder = st.empty()
+            full_response = ""
+            
+            # Simple keyword matching for mock responses
+            lower_prompt = prompt.lower()
+            if "modelo" in lower_prompt or "r2" in lower_prompt:
+                simulated_text = "Nuestros modelos predictivos indican que la Regresion Lineal alcanzo un R2 de 0.6278, mientras que el Arbol de Decision logro un R2 de 0.6942 para predecir el plazo. ¡El modelo Random Forest es el mejor con un R2 de 0.7125!"
+            elif "productor" in lower_prompt:
+                simulated_text = "Segun el analisis exploratorio, los pequenos productores concentran la mayor cantidad de desembolsos, aunque el monto promedio es menor comparado con los grandes productores. ¡La segmentacion por productor es clave en las predicciones!"
+            elif "cafe" in lower_prompt or "cadena" in lower_prompt:
+                simulated_text = "¡El Cafe es la cadena productiva lider en Colombia! Segun los datos (2020-2026), es la que mas credito demanda, seguida por la Ganaderia y la Agricultura general."
+            else:
+                simulated_text = f"Analizando tu consulta sobre '{prompt}'... Basado en el dataset de 2.9M de registros de FINAGRO, te recomiendo revisar la seccion del Explorador o el Simulador para modelar este caso especifico."
+            
+            # Typewriter effect
+            for chunk in simulated_text.split():
+                full_response += chunk + " "
+                time.sleep(0.05)
+                message_placeholder.markdown(full_response + "▌")
+            message_placeholder.markdown(full_response)
+            
+        # Add assistant response to history
+        st.session_state.messages.append({"role": "assistant", "content": full_response})
+
+
+def notebooks_page() -> None:
+    section(
+        "Cuadernos de Jupyter (Notebooks)",
+        "Explicacion detallada de cada uno de los notebooks desarrollados en el proyecto. Aqui se documenta el flujo de trabajo real ejecutado en Python.",
+    )
+    st.markdown("---")
+
+    tabs = st.tabs([
+        "1. ETL & Preprocesamiento", 
+        "2. EDA Integrador", 
+        "3. Regresion Lineal", 
+        "4. Regresion Logistica", 
+        "5. Arboles de Decision"
+    ])
+
+    with tabs[0]:
+        st.markdown('### 🛠️ `etl_analysis.ipynb` & `preprocessing_notebook.ipynb`')
+        st.markdown("""
+        **Objetivo:** Preparar la base de datos cruda de FINAGRO para su analisis y modelado.
+        
+        **Acciones ejecutadas en el codigo:**
+        1. **Carga de datos (`pd.read_csv`):** Importacion del archivo de casi 1 GB (2.9M registros). Se uso manejo de memoria eficiente.
+        2. **Limpieza (`dropna`, `fillna`):** Tratamiento de valores nulos (ej. en `sexo` o `periodicidad_tasa`).
+        3. **Formateo numérico:** Eliminacion de separadores de miles en variables como `valor_credito` y casteo a `float64`.
+        4. **Codificacion de Variables (One-Hot Encoding):** Conversion de columnas categoricas (como `cadena`, `tipo_productor`, `linea_credito`) a variables dummy (0 y 1) para que los algoritmos puedan procesarlas.
+        5. **Escalado (`StandardScaler`):** Normalizacion de las distribuciones para la regresion lineal.
+        
+        **Resultado:** Exportacion de los datasets listos para el entrenamiento.
+        """)
+
+    with tabs[1]:
+        st.markdown('### 📊 `eda_integrador.ipynb`')
+        st.markdown("""
+        **Objetivo:** Descubrir patrones, tendencias y relaciones matematicas en los desembolsos.
+        
+        **Acciones ejecutadas en el codigo:**
+        1. **Analisis Univariado:** Uso de `seaborn` y `matplotlib` para ver la distribucion log-normal del valor del credito.
+        2. **Analisis Bivariado:** Cruce de variables (ej. Plazo vs Tipo de Productor, Valor del Credito vs Genero).
+        3. **Matriz de Correlacion (`df.corr()`):** Creacion de un heatmap para identificar que variables tenian colinealidad (como cuotas y plazos) y poder descartar variables redundantes.
+        4. **Series de Tiempo:** Agrupacion por `fecha_credito` para graficar la evolucion mensual y anual de los creditos (2020-2026).
+        """)
+
+    with tabs[2]:
+        st.markdown('### 📈 `linear_regression_model (3).ipynb`')
+        st.markdown("""
+        **Objetivo:** Entrenar un modelo para predecir el **Valor del Credito**.
+        
+        **Acciones ejecutadas en el codigo:**
+        1. **Definicion del Target:** Se aplico `np.log()` a `valor_credito` para corregir su asimetria.
+        2. **Train/Test Split:** Se separo el dataset en 80% entrenamiento (`X_train`, `y_train`) y 20% prueba (`X_test`, `y_test`).
+        3. **Entrenamiento (`LinearRegression()`):** Se ajusto el modelo de Scikit-Learn.
+        4. **Evaluacion:** Se calculo el coeficiente de determinacion ($R^2$) obteniendo **0.6278** y el Error Cuadratico Medio (RMSE).
+        5. **Analisis de Residuos:** Se grafico la diferencia entre valores reales y predichos para verificar la homocedasticidad.
+        """)
+
+    with tabs[3]:
+        st.markdown('### 🧠 `logistic_regression_model.ipynb`')
+        st.markdown("""
+        **Objetivo:** Clasificar si un credito sera **Nuevo (1)** o **Renovacion (0)**.
+        
+        **Acciones ejecutadas en el codigo:**
+        1. **Balanceo de clases:** Como habia disparidad entre clases, se uso el hiperparametro `class_weight='balanced'`.
+        2. **Optimizacion (`GridSearchCV`):** Se probaron diferentes valores de regularizacion (parametro `C`) para evitar el sobreajuste.
+        3. **Entrenamiento (`LogisticRegression()`):** Se ajusto el modelo usando el solver `lbfgs`.
+        4. **Métricas de Clasificación:** Se calculo el Accuracy (**68.37%**), Precision, Recall y el F1-Score usando `classification_report`.
+        5. **Matriz de Confusion:** Se grafico para identificar Falsos Positivos y Falsos Negativos.
+        """)
+
+    with tabs[4]:
+        st.markdown('### 🌳 `decision_tree_model.ipynb`')
+        st.markdown("""
+        **Objetivo:** Estimar el **Plazo (en meses)** que tendra un credito segun su perfil.
+        
+        **Acciones ejecutadas en el codigo:**
+        1. **Entrenamiento Base (`DecisionTreeRegressor`):** Se probo un arbol inicial, descubriendo que era propenso a sobreajustarse.
+        2. **Poda del Arbol (Tuning):** Se limito la profundidad maxima (`max_depth=6`) y el minimo de muestras por hoja (`min_samples_leaf=30`).
+        3. **Ensamble (`RandomForestRegressor`):** Se entreno un bosque aleatorio con 50 arboles para mejorar el rendimiento, alcanzando un $R^2$ de **0.7125**.
+        4. **Feature Importance:** Se extrajo `model.feature_importances_` para demostrar que el "tipo de productor" y la "linea de credito" son los que deciden el plazo.
+        """)
+
 def conclusions_page() -> None:
     section("Conclusiones", "Sintesis lista para defender el proyecto en una presentacion academica o tecnica.")
     c1, c2 = st.columns(2)
@@ -701,10 +908,16 @@ def main() -> None:
         home_page()
     elif page == "Explorador":
         explorer_page()
+    elif page == "Metodologia ML":
+        ml_methodology_page()
+    elif page == "Cuadernos (Notebooks)":
+        notebooks_page()
     elif page == "Modelos":
         models_page()
     elif page == "Simulador":
         simulator_page()
+    elif page == "Asistente GenIA":
+        genia_page()
     else:
         conclusions_page()
 
